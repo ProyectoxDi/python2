@@ -62,7 +62,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar exactamente el mensaje ¡Hola, mundo! en la pantalla.",
@@ -107,7 +107,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar primero ¡Buenos días! y después ¡Bienvenido a clase! en líneas separadas.",
@@ -157,7 +157,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar tres mensajes: nombre, edad y curso favorito, respetando ese orden.",
@@ -203,7 +203,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe presentar los tres pasos de preparación del sándwich en el orden correcto.",
@@ -253,7 +253,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar cinco actividades diferentes en una secuencia lógica.",
@@ -298,7 +298,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar las cinco acciones de la misión espacial en el orden solicitado.",
@@ -348,7 +348,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar las cinco acciones del lavado de manos en una secuencia correcta.",
@@ -393,7 +393,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe presentar las seis actividades de una jornada escolar en el orden indicado.",
@@ -444,7 +444,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar una historia original con al menos seis mensajes organizados en una secuencia comprensible.",
@@ -491,7 +491,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe explicar una actividad cotidiana mediante al menos siete instrucciones organizadas correctamente.",
@@ -551,7 +551,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar el mensaje Estoy aprendiendo Python.",
@@ -595,7 +595,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar un mensaje que presente el nombre del estudiante.",
@@ -645,7 +645,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar los tres mensajes del cartel, cada uno en una línea.",
@@ -690,7 +690,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar tres datos sobre el colegio en líneas separadas.",
@@ -741,7 +741,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar un título y cuatro productos con sus precios.",
@@ -788,7 +788,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar una tarjeta con título, destinatario, mensaje y despedida.",
@@ -839,7 +839,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar un boletín con cuatro partes informativas organizadas.",
@@ -887,7 +887,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar una ficha informativa con cinco datos sobre un animal.",
@@ -939,7 +939,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar una presentación estructurada de un proyecto tecnológico con sus cinco componentes principales.",
@@ -989,7 +989,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Inicio"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe presentar un tema mediante un título y al menos seis mensajes informativos organizados.",
@@ -1052,7 +1052,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Datos"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar los números 8, 15 y 20 en líneas separadas.",
@@ -1100,7 +1100,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Datos"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar Python, Computación y Aprendizaje en líneas separadas.",
@@ -1152,7 +1152,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Datos"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar el nombre del estudiante y su edad, utilizando correctamente un valor de texto y uno numérico.",
@@ -1200,7 +1200,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Datos"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar cuatro datos de una mascota: nombre, especie, edad y cantidad de patas.",
@@ -1253,7 +1253,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Datos"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar cuatro datos del aula, utilizando correctamente valores de texto y números.",
@@ -1302,7 +1302,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Datos"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar los seis valores en el orden solicitado, utilizando correctamente sus tipos de datos.",
@@ -1356,7 +1356,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Datos"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar una ficha deportiva con cinco datos representados mediante sus tipos correspondientes.",
@@ -1405,7 +1405,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Datos"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar una ficha de un planeta con cuatro datos de diferentes tipos.",
@@ -1460,7 +1460,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Datos"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar una ficha de investigación que combine nombre, categoría, tres datos numéricos y dos características textuales.",
@@ -1512,7 +1512,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Datos"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar los siete datos del estudiante, diferenciando correctamente los valores numéricos y textuales.",

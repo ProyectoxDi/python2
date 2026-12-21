@@ -1,3 +1,4 @@
+
 window.ACADEMIA = window.ACADEMIA || {};
 window.ACADEMIA.CHALLENGES = window.ACADEMIA.CHALLENGES || [];
 
@@ -399,7 +400,7 @@ window.ACADEMIA.CHALLENGES.push(
         debugBlock(
           "variables_set",
           "debug29_02_set",
-          { VAR: "debug29_02_nombre" },
+          { VAR: { id: "debug29_02_nombre" } },
           {
             VALUE: debugValue(
               debugBlock("text", "debug29_02_text", {
@@ -414,7 +415,7 @@ window.ACADEMIA.CHALLENGES.push(
             {
               TEXT: debugValue(
                 debugBlock("variables_get", "debug29_02_get", {
-                  VAR: "debug29_02_nomre"
+                  VAR: { id: "debug29_02_nomre" }
                 })
               )
             }
@@ -495,7 +496,7 @@ window.ACADEMIA.CHALLENGES.push(
         debugBlock(
           "variables_set",
           "debug29_04_set",
-          { VAR: "debug29_04_edad" },
+          { VAR: { id: "debug29_04_edad" } },
           {
             VALUE: debugValue(
               debugBlock("math_number", "debug29_04_number", {
@@ -516,7 +517,7 @@ window.ACADEMIA.CHALLENGES.push(
                   {
                     A: debugValue(
                       debugBlock("variables_get", "debug29_04_get", {
-                        VAR: "debug29_04_edad"
+                        VAR: { id: "debug29_04_edad" }
                       })
                     ),
                     B: debugValue(
@@ -579,7 +580,7 @@ window.ACADEMIA.CHALLENGES.push(
         debugBlock(
           "variables_set",
           "debug29_05_set",
-          { VAR: "debug29_05_nota" },
+          { VAR: { id: "debug29_05_nota" } },
           {
             VALUE: debugValue(
               debugBlock("math_number", "debug29_05_number", {
@@ -600,7 +601,7 @@ window.ACADEMIA.CHALLENGES.push(
                   {
                     A: debugValue(
                       debugBlock("variables_get", "debug29_05_get", {
-                        VAR: "debug29_05_nota"
+                        VAR: { id: "debug29_05_nota" }
                       })
                     ),
                     B: debugValue(
@@ -662,7 +663,7 @@ window.ACADEMIA.CHALLENGES.push(
           "controls_for",
           "debug29_06_for",
           {
-            VAR: "debug29_06_numero"
+            VAR: { id: "debug29_06_numero" }
           },
           {
             FROM: debugValue(
@@ -688,7 +689,7 @@ window.ACADEMIA.CHALLENGES.push(
                 {
                   TEXT: debugValue(
                     debugBlock("variables_get", "debug29_06_get", {
-                      VAR: "debug29_06_numero"
+                      VAR: { id: "debug29_06_numero" }
                     })
                   )
                 }
@@ -731,7 +732,7 @@ window.ACADEMIA.CHALLENGES.push(
         debugBlock(
           "variables_set",
           "debug29_07_total_init",
-          { VAR: "debug29_07_total" },
+          { VAR: { id: "debug29_07_total" } },
           {
             VALUE: debugValue(
               debugBlock("math_number", "debug29_07_zero", {
@@ -743,7 +744,7 @@ window.ACADEMIA.CHALLENGES.push(
             "controls_forEach",
             "debug29_07_foreach",
             {
-              VAR: "debug29_07_numero"
+              VAR: { id: "debug29_07_numero" }
             },
             {
               LIST: debugValue(
@@ -781,11 +782,11 @@ window.ACADEMIA.CHALLENGES.push(
                 debugBlock(
                   "variables_set",
                   "debug29_07_total_wrong",
-                  { VAR: "debug29_07_total" },
+                  { VAR: { id: "debug29_07_total" } },
                   {
                     VALUE: debugValue(
                       debugBlock("variables_get", "debug29_07_number_get", {
-                        VAR: "debug29_07_numero"
+                        VAR: { id: "debug29_07_numero" }
                       })
                     )
                   }
@@ -799,7 +800,7 @@ window.ACADEMIA.CHALLENGES.push(
               {
                 TEXT: debugValue(
                   debugBlock("variables_get", "debug29_07_total_get", {
-                    VAR: "debug29_07_total"
+                    VAR: { id: "debug29_07_total" }
                   })
                 )
               }
@@ -1066,7 +1067,7 @@ window.ACADEMIA.CHALLENGES.push(
         debugBlock(
           "variables_set",
           "debug29_10_total_init",
-          { VAR: "debug29_10_total" },
+          { VAR: { id: "debug29_10_total" } },
           {
             VALUE: debugValue(
               debugBlock("math_number", "debug29_10_zero", {
@@ -1078,7 +1079,7 @@ window.ACADEMIA.CHALLENGES.push(
             "controls_for",
             "debug29_10_for",
             {
-              VAR: "debug29_10_numero"
+              VAR: { id: "debug29_10_numero" }
             },
             {
               FROM: debugValue(
@@ -1116,7 +1117,7 @@ window.ACADEMIA.CHALLENGES.push(
                               {
                                 DIVIDEND: debugValue(
                                   debugBlock("variables_get", "debug29_10_get", {
-                                    VAR: "debug29_10_numero"
+                                    VAR: { id: "debug29_10_numero" }
                                   })
                                 ),
                                 DIVISOR: debugValue(
@@ -1139,11 +1140,11 @@ window.ACADEMIA.CHALLENGES.push(
                       debugBlock(
                         "variables_set",
                         "debug29_10_total_wrong",
-                        { VAR: "debug29_10_total" },
+                        { VAR: { id: "debug29_10_total" } },
                         {
                           VALUE: debugValue(
                             debugBlock("variables_get", "debug29_10_number_get", {
-                              VAR: "debug29_10_numero"
+                              VAR: { id: "debug29_10_numero" }
                             })
                           )
                         }
@@ -1160,7 +1161,7 @@ window.ACADEMIA.CHALLENGES.push(
               {
                 TEXT: debugValue(
                   debugBlock("variables_get", "debug29_10_total_get", {
-                    VAR: "debug29_10_total"
+                    VAR: { id: "debug29_10_total" }
                   })
                 )
               }

@@ -1,3 +1,4 @@
+
 /* ==========================================================
    ACADEMIA PYTHON
    ETAPA D2 - MOTOR DE EJECUCIÓN PYTHON INTERACTIVO
@@ -1213,6 +1214,94 @@ initializePython();
 
 
   /* ========================================================
+     LIMPIAR TEMPORIZADOR DE RESPUESTA
+     ======================================================== */
+
+  clearResponseTimeout: function (activeRun) {
+
+    if (
+      !activeRun ||
+      activeRun.responseTimeoutId === null ||
+      activeRun.responseTimeoutId === undefined
+    ) {
+
+      return;
+
+    }
+
+
+    clearTimeout(activeRun.responseTimeoutId);
+
+    activeRun.responseTimeoutId = null;
+
+  },
+
+
+  /* ========================================================
+     RESOLVER O RECHAZAR CONFIRMACIÓN DE INPUT()
+     ======================================================== */
+
+  settleInputResponse: function (
+    activeRun,
+    success,
+    value
+  ) {
+
+    if (
+
+      !activeRun ||
+
+      !activeRun.responsePending ||
+
+      typeof activeRun.responseResolve !== "function" ||
+
+      typeof activeRun.responseReject !== "function"
+
+    ) {
+
+      return false;
+
+    }
+
+
+    const resolve = activeRun.responseResolve;
+
+    const reject = activeRun.responseReject;
+
+
+    this.clearResponseTimeout(activeRun);
+
+
+    activeRun.responseResolve = null;
+
+    activeRun.responseReject = null;
+
+    activeRun.responsePending = false;
+
+
+    if (success) {
+
+      resolve(value);
+
+    } else {
+
+      const error = value instanceof Error
+        ? value
+        : new Error(
+            String(value || "No se pudo confirmar la respuesta de input().")
+          );
+
+      reject(error);
+
+    }
+
+
+    return true;
+
+  },
+
+
+  /* ========================================================
      ENVIAR RESPUESTA A INPUT()
      ======================================================== */
 
@@ -1231,6 +1320,12 @@ initializePython();
         activeRun ? activeRun.id : null
       );
 
+
+    /*
+     * El método siempre devuelve una Promise.
+     * Los rechazos permiten que el editor gestione
+     * todos los errores mediante await/catch.
+     */
 
     if (
 
@@ -1254,7 +1349,11 @@ initializePython();
 
     ) {
 
-      return false;
+      return Promise.reject(
+        new Error(
+          "La solicitud de entrada ya no está disponible."
+        )
+      );
 
     }
 
@@ -1264,7 +1363,11 @@ initializePython();
       numericId <= 0
     ) {
 
-      return false;
+      return Promise.reject(
+        new Error(
+          "El identificador de la solicitud de entrada no es válido."
+        )
+      );
 
     }
 
@@ -1277,9 +1380,31 @@ initializePython();
       !targetFrame.contentWindow
     ) {
 
-      return false;
+      return Promise.reject(
+        new Error(
+          "El entorno Python ya no está disponible."
+        )
+      );
 
     }
+
+
+    let resolveResponse;
+    let rejectResponse;
+
+
+    /*
+     * La Promise se crea antes de enviar el mensaje.
+     * Solo se resolverá cuando llegue input-accepted.
+     */
+
+    const responsePromise = new Promise((resolve, reject) => {
+
+      resolveResponse = resolve;
+
+      rejectResponse = reject;
+
+    });
 
 
     try {
@@ -1290,24 +1415,9 @@ initializePython();
 
       activeRun.responsePending = true;
 
+      activeRun.responseResolve = resolveResponse;
 
-      /* ==========================================
-         ENVIAR RESPUESTA
-         ========================================== */
-
-      targetFrame.contentWindow.postMessage({
-
-        channel: this.channel,
-
-        type: "input-response",
-
-        executionId: activeRun.id,
-
-        requestId: numericId,
-
-        value: String(value ?? "")
-
-      }, "*");
+      activeRun.responseReject = rejectResponse;
 
 
       /* ==========================================
@@ -1333,6 +1443,11 @@ initializePython();
         }
 
 
+        const timeoutError = new Error(
+          "No se pudo confirmar la respuesta de input()."
+        );
+
+
         this.emitOutput(
 
           "No se recibió confirmación de la respuesta. Se interrumpió la ejecución.",
@@ -1342,32 +1457,64 @@ initializePython();
         );
 
 
+        /*
+         * Rechazar la Promise antes de finalizar.
+         */
+
+        this.settleInputResponse(
+
+          activeRun,
+
+          false,
+
+          timeoutError
+
+        );
+
+
         activeRun.finish({
 
           success: false,
 
-          message:
-            "No se pudo confirmar la respuesta de input()."
+          message: timeoutError.message
 
         });
 
       }, this.responseTimeout);
 
 
-      return true;
+      /* ==========================================
+         ENVIAR RESPUESTA
+         ========================================== */
+
+      targetFrame.contentWindow.postMessage({
+
+        channel: this.channel,
+
+        type: "input-response",
+
+        executionId: activeRun.id,
+
+        requestId: numericId,
+
+        value: String(value ?? "")
+
+      }, "*");
+
+
+      return responsePromise;
 
     } catch (error) {
 
-      activeRun.responsePending = false;
+      this.settleInputResponse(
 
+        activeRun,
 
-      if (activeRun.responseTimeoutId) {
+        false,
 
-        clearTimeout(activeRun.responseTimeoutId);
+        error
 
-        activeRun.responseTimeoutId = null;
-
-      }
+      );
 
 
       this.emitOutput(
@@ -1379,7 +1526,18 @@ initializePython();
 
       );
 
-      return false;
+
+      activeRun.finish({
+
+        success: false,
+
+        message:
+          "No se pudo enviar la respuesta de input()."
+
+      });
+
+
+      return responsePromise;
 
     }
 
@@ -1469,42 +1627,13 @@ initializePython();
 
 
       /* ==============================================
-         LIMPIAR TEMPORIZADOR DE RESPUESTA
-         ============================================== */
-
-      const clearResponseTimeout = (activeRun) => {
-
-        const targetRun =
-          activeRun || this.activeRun;
-
-        if (
-
-          targetRun &&
-
-          targetRun.id === currentExecutionId &&
-
-          targetRun.responseTimeoutId
-
-        ) {
-
-          clearTimeout(
-            targetRun.responseTimeoutId
-          );
-
-          targetRun.responseTimeoutId = null;
-
-        }
-
-      };
-
-
-      /* ==============================================
          LIMPIAR SESIÓN DE ENTRADA
          ============================================== */
 
       const clearInputSession = (
         session,
-        notifyFrame = true
+        notifyFrame = true,
+        cleanupUI = true
       ) => {
 
         if (!session || session.closed) {
@@ -1527,7 +1656,30 @@ initializePython();
 
         ) {
 
-          clearResponseTimeout(activeRun);
+          /*
+           * Si existe una respuesta enviada que todavía
+           * espera input-accepted, rechazar su Promise
+           * antes de limpiar el estado de la solicitud.
+           */
+
+          if (
+            activeRun.pendingInputRequestId === session.requestId &&
+            activeRun.responsePending
+          ) {
+
+            this.settleInputResponse(
+
+              activeRun,
+
+              false,
+
+              new Error(
+                "La solicitud de entrada fue cancelada antes de recibir confirmación."
+              )
+
+            );
+
+          }
 
 
           if (
@@ -1587,7 +1739,19 @@ initializePython();
         }
 
 
-        if (typeof session.cancelUI === "function") {
+        /*
+         * La limpieza visual es independiente de la
+         * liberación interna de la sesión.
+         *
+         * En input-accepted no se ejecuta cancelUI:
+         * el editor debe continuar su submitHandler
+         * después de recibir la confirmación.
+         */
+
+        if (
+          cleanupUI &&
+          typeof session.cancelUI === "function"
+        ) {
 
           try {
 
@@ -1630,7 +1794,7 @@ initializePython();
            CANCELAR TIEMPO DE INICIALIZACIÓN
            ========================================== */
 
-        if (initializationTimeoutId) {
+        if (initializationTimeoutId !== null) {
 
           clearTimeout(initializationTimeoutId);
 
@@ -1640,7 +1804,7 @@ initializePython();
 
 
         /* ==========================================
-           CANCELAR TIEMPO DE RESPUESTA
+           RECHAZAR RESPUESTA PENDIENTE
            ========================================== */
 
         const currentRun = this.activeRun;
@@ -1650,7 +1814,18 @@ initializePython();
           currentRun.id === currentExecutionId
         ) {
 
-          clearResponseTimeout(currentRun);
+          this.settleInputResponse(
+
+            currentRun,
+
+            false,
+
+            new Error(
+              result.message ||
+              "La ejecución fue finalizada antes de confirmar la respuesta."
+            )
+
+          );
 
         }
 
@@ -1891,7 +2066,7 @@ initializePython();
                  CANCELAR TIEMPO DE INICIALIZACIÓN
                  ================================== */
 
-              if (initializationTimeoutId) {
+              if (initializationTimeoutId !== null) {
 
                 clearTimeout(initializationTimeoutId);
 
@@ -2106,12 +2281,16 @@ initializePython();
 
               ) {
 
-                return false;
+                return Promise.reject(
+                  new Error(
+                    "La solicitud de entrada ya fue respondida o cancelada."
+                  )
+                );
 
               }
 
 
-              const sent = this.sendInputResponse(
+              const response = this.sendInputResponse(
 
                 requestId,
 
@@ -2122,35 +2301,37 @@ initializePython();
               );
 
 
-              if (!sent) {
+              /*
+               * sendInputResponse siempre devuelve una
+               * Promise. Una respuesta rechazada será
+               * gestionada por el catch del editor.
+               */
 
-                this.emitOutput(
+              if (!response || typeof response.then !== "function") {
 
-                  "No fue posible enviar la respuesta al programa.",
-
-                  "error"
-
+                return Promise.reject(
+                  new Error(
+                    "El motor no pudo iniciar la confirmación de input()."
+                  )
                 );
-
-
-                finish({
-
-                  success: false,
-
-                  message:
-                    "No se pudo enviar la respuesta de input()."
-
-                });
-
-                return false;
 
               }
 
 
+              /*
+               * Bloquear nuevos envíos mientras se espera
+               * la confirmación del iframe.
+               */
+
               session.answered = true;
 
 
-              return true;
+              /*
+               * La Promise se resuelve únicamente cuando
+               * llega input-accepted.
+               */
+
+              return response;
 
             };
 
@@ -2172,9 +2353,8 @@ initializePython();
 
 
               /*
-               * La cancelación también funciona
-               * si la respuesta ya fue enviada y
-               * todavía se espera input-accepted.
+               * La limpieza de la sesión rechaza primero
+               * cualquier Promise de confirmación pendiente.
                */
 
               clearInputSession(
@@ -2287,6 +2467,10 @@ initializePython();
 
             if (
 
+              !Number.isSafeInteger(requestId) ||
+
+              requestId <= 0 ||
+
               !activeRun ||
 
               activeRun.id !== currentExecutionId ||
@@ -2315,10 +2499,34 @@ initializePython();
             /*
              * La confirmación significa que el iframe
              * recibió y aceptó la respuesta.
+             *
+             * Resolver primero la Promise permite que
+             * el await del editor continúe correctamente.
+             */
+
+            this.settleInputResponse(
+
+              activeRun,
+
+              true,
+
+              true
+
+            );
+
+
+            /*
+             * Liberar la sesión interna sin ejecutar
+             * cancelUI.
+             *
+             * El editor debe continuar su submitHandler
+             * y encargarse de limpiar el formulario,
+             * registrar la respuesta y actualizar el estado.
              */
 
             clearInputSession(
               session,
+              false,
               false
             );
 
@@ -2437,6 +2645,10 @@ initializePython();
         responsePending: false,
 
         responseTimeoutId: null,
+
+        responseResolve: null,
+
+        responseReject: null,
 
         inputSession: null
 

@@ -17,6 +17,7 @@ window.ACADEMIA.EDITOR = {
   resizeHandler: null,
 
   isExecuting: false,
+  isBlocklyReady: false,
 
   pendingInputElement: null,
   pendingInputCancel: null,
@@ -59,6 +60,51 @@ window.ACADEMIA.EDITOR = {
       executionId === this.executionId &&
       this.isExecuting
     );
+
+  },
+
+
+  updateExecutionButton: function () {
+
+    const button = document.getElementById(
+      "editor-finish"
+    );
+
+    if (!button) return;
+
+    const runtime =
+      window.ACADEMIA.PYTHON_RUNTIME;
+
+    const runtimeAvailable = !!(
+      runtime &&
+      typeof runtime.run === "function" &&
+      typeof runtime.stop === "function"
+    );
+
+    if (this.isExecuting) {
+
+      button.disabled = !runtimeAvailable;
+
+      button.textContent = "■ Detener programa";
+
+      button.title =
+        "Interrumpir la ejecución de Python";
+
+      return;
+
+    }
+
+    button.disabled = !(
+      this.isBlocklyReady &&
+      this.workspace &&
+      runtimeAvailable
+    );
+
+    button.textContent = "▶ Ejecutar programa";
+
+    button.title = button.disabled
+      ? "El editor o el motor Python todavía no están disponibles."
+      : "Ejecutar el programa Python";
 
   },
 
@@ -138,11 +184,6 @@ window.ACADEMIA.EDITOR = {
       return false;
 
     }
-
-    /*
-     * La serialización nativa de Blockly utiliza
-     * un objeto JSON como estado del espacio.
-     */
 
     if (
       typeof initialBlocks !== "object" ||
@@ -293,6 +334,7 @@ window.ACADEMIA.EDITOR = {
     this.currentChallengeId = challengeId;
 
     this.isExecuting = false;
+    this.isBlocklyReady = false;
 
     const academy = window.ACADEMIA.ACADEMY;
     const appController = window.ACADEMIA.APP;
@@ -1332,7 +1374,13 @@ window.ACADEMIA.EDITOR = {
 
     if (sessionId !== this.sessionId) return;
 
+    let createdWorkspace = null;
+
     try {
+
+      this.isBlocklyReady = false;
+
+      this.updateExecutionButton();
 
       this.updateStatus(
         "Comprobando las bibliotecas de programación..."
@@ -1418,12 +1466,12 @@ window.ACADEMIA.EDITOR = {
 
       }
 
-      const workspace = BlocklyLibrary.inject(
+      createdWorkspace = BlocklyLibrary.inject(
         container,
         options
       );
 
-      if (!workspace) {
+      if (!createdWorkspace) {
 
         throw new Error(
           "Blockly no pudo crear el espacio de trabajo."
@@ -1433,7 +1481,9 @@ window.ACADEMIA.EDITOR = {
 
       if (sessionId !== this.sessionId) {
 
-        workspace.dispose();
+        createdWorkspace.dispose();
+
+        createdWorkspace = null;
 
         return;
 
@@ -1450,20 +1500,20 @@ window.ACADEMIA.EDITOR = {
 
       const hasInitialBlocks =
         this.loadInitialBlocks(
-          workspace,
+          createdWorkspace,
           challenge
         );
 
 
-      this.workspace = workspace;
+      this.workspace = createdWorkspace;
 
       this.bindEditorActions(sessionId);
 
-      workspace.addChangeListener(() => {
+      createdWorkspace.addChangeListener(() => {
 
         if (sessionId !== this.sessionId) return;
 
-        if (this.workspace !== workspace) return;
+        if (this.workspace !== createdWorkspace) return;
 
         this.updatePythonCode();
 
@@ -1475,9 +1525,9 @@ window.ACADEMIA.EDITOR = {
 
         if (sessionId !== this.sessionId) return;
 
-        if (this.workspace === workspace) {
+        if (this.workspace === createdWorkspace) {
 
-          BlocklyLibrary.svgResize(workspace);
+          BlocklyLibrary.svgResize(createdWorkspace);
 
         }
 
@@ -1492,11 +1542,11 @@ window.ACADEMIA.EDITOR = {
 
         if (sessionId !== this.sessionId) return;
 
-        if (this.workspace === workspace) {
+        if (this.workspace === createdWorkspace) {
 
-          BlocklyLibrary.svgResize(workspace);
+          BlocklyLibrary.svgResize(createdWorkspace);
 
-          workspace.scrollCenter();
+          createdWorkspace.scrollCenter();
 
         }
 
@@ -1527,6 +1577,10 @@ window.ACADEMIA.EDITOR = {
         ? "Reto cargado con un programa inicial. Herramientas disponibles: "
         : "Editor listo. Herramientas disponibles: ";
 
+      this.isBlocklyReady = true;
+
+      this.updateExecutionButton();
+
       this.updateStatus(
         statusMessage +
         activeCategories.join(", ") + "."
@@ -1534,7 +1588,54 @@ window.ACADEMIA.EDITOR = {
 
     } catch (error) {
 
-      if (sessionId !== this.sessionId) return;
+      if (sessionId !== this.sessionId) {
+
+        if (createdWorkspace) {
+
+          try {
+            createdWorkspace.dispose();
+          } catch (disposeError) {
+            console.warn(
+              "No fue posible liberar el espacio de Blockly:",
+              disposeError
+            );
+          }
+
+        }
+
+        return;
+
+      }
+
+      /*
+       * Liberar el workspace local incluso si el error
+       * ocurrió antes de asignarlo a this.workspace.
+       */
+
+      if (createdWorkspace) {
+
+        try {
+
+          createdWorkspace.dispose();
+
+        } catch (disposeError) {
+
+          console.warn(
+            "No fue posible liberar el espacio de Blockly:",
+            disposeError
+          );
+
+        }
+
+      }
+
+      if (this.workspace === createdWorkspace) {
+        this.workspace = null;
+      }
+
+      this.isBlocklyReady = false;
+
+      this.updateExecutionButton();
 
       console.error(
         "ERROR AL INICIALIZAR BLOCKLY:",
@@ -1870,6 +1971,13 @@ window.ACADEMIA.EDITOR = {
 
       try {
 
+        /*
+         * IMPORTANTE:
+         * respond(value) debe devolver una Promise.
+         * Esta Promise debe resolverse únicamente cuando
+         * el runtime reciba el mensaje input-accepted.
+         */
+
         const response = await respond(value);
 
         if (
@@ -1884,15 +1992,10 @@ window.ACADEMIA.EDITOR = {
 
         }
 
-        /*
-         * El runtime confirma la aceptación
-         * devolviendo exactamente true.
-         */
-
         if (response !== true) {
 
           throw new Error(
-            "El motor Python no aceptó la respuesta."
+            "El motor Python no confirmó la recepción de la respuesta."
           );
 
         }
@@ -1906,8 +2009,9 @@ window.ACADEMIA.EDITOR = {
           "input"
         );
 
-        this.updateStatus(
-          "Respuesta enviada. Continuando el programa..."
+        this.setExecutionState(
+          "running",
+          "Respuesta recibida. El programa continúa ejecutándose."
         );
 
       } catch (error) {
@@ -1929,18 +2033,26 @@ window.ACADEMIA.EDITOR = {
           error
         );
 
+        /*
+         * Si la confirmación falla o vence el tiempo
+         * de espera, no se debe asumir que Python recibió
+         * la respuesta. Se interrumpe la ejecución para
+         * evitar dejar al estudiante en una espera inválida.
+         */
+
         answered = true;
 
         cleanup();
 
         this.appendConsoleMessage(
           error.message ||
-          "No fue posible enviar la respuesta al programa.",
+          "No fue posible confirmar la recepción de la respuesta.",
           "error"
         );
 
-        this.updateStatus(
-          "No se pudo enviar la respuesta. Se interrumpirá el programa."
+        this.setExecutionState(
+          "running",
+          "No se confirmó la respuesta. Interrumpiendo el programa..."
         );
 
         const runtime =
@@ -2003,10 +2115,6 @@ window.ACADEMIA.EDITOR = {
 
   checkRuntimeAvailability: function () {
 
-    const button = document.getElementById(
-      "editor-finish"
-    );
-
     const runtime =
       window.ACADEMIA.PYTHON_RUNTIME;
 
@@ -2021,35 +2129,30 @@ window.ACADEMIA.EDITOR = {
 
     if (!runtimeAvailable) {
 
-      if (button) {
-        button.disabled = true;
-      }
+      this.updateExecutionButton();
 
       this.updateStatus(
         "El motor Python interactivo no está disponible."
-      );
-
-      this.appendConsoleMessage(
-        "No se encontró el runtime necesario para ejecutar programas con entrada interactiva.",
-        "error"
       );
 
       return false;
 
     }
 
-    if (button) {
+    /*
+     * El botón solo se habilita cuando Blockly también
+     * terminó de inicializarse correctamente.
+     */
 
-      button.disabled = false;
+    this.updateExecutionButton();
 
-      button.title =
-        "Ejecutar el programa Python";
+    if (this.isBlocklyReady) {
+
+      this.updateStatus(
+        "Editor listo. Motor Python aislado disponible."
+      );
 
     }
-
-    this.updateStatus(
-      "Editor listo. Motor Python aislado disponible."
-    );
 
     return true;
 
@@ -2149,40 +2252,11 @@ window.ACADEMIA.EDITOR = {
       "editor-status"
     );
 
-    const button = document.getElementById(
-      "editor-finish"
-    );
-
     if (status) {
       status.dataset.state = state || "ready";
     }
 
-    const isActive =
-      state === "running" ||
-      state === "waiting";
-
-    if (button) {
-
-      const runtime =
-        window.ACADEMIA.PYTHON_RUNTIME;
-
-      const runtimeAvailable =
-        runtime &&
-        typeof runtime.run === "function" &&
-        typeof runtime.stop === "function";
-
-      button.disabled =
-        !isActive && !runtimeAvailable;
-
-      button.textContent = isActive
-        ? "■ Detener programa"
-        : "▶ Ejecutar programa";
-
-      button.title = isActive
-        ? "Interrumpir la ejecución de Python"
-        : "Ejecutar el programa Python";
-
-    }
+    this.updateExecutionButton();
 
     if (message) {
       this.updateStatus(message);
@@ -2199,7 +2273,7 @@ window.ACADEMIA.EDITOR = {
 
     if (this.isExecuting) return;
 
-    if (!this.workspace) {
+    if (!this.isBlocklyReady || !this.workspace) {
 
       this.updateStatus(
         "El editor todavía no está disponible."
@@ -2491,6 +2565,7 @@ window.ACADEMIA.EDITOR = {
      NAVEGACIÓN
      ======================================================== */
 
+
   bindNavigation: function (sessionId) {
 
     const returnButton = document.getElementById(
@@ -2519,8 +2594,6 @@ window.ACADEMIA.EDITOR = {
       const levelId = this.currentLevelId;
       const challengeId = this.currentChallengeId;
 
-      this.dispose();
-
       const appController = window.ACADEMIA.APP;
 
       if (
@@ -2535,6 +2608,8 @@ window.ACADEMIA.EDITOR = {
         );
 
       } else {
+
+        this.dispose();
 
         console.error(
           "No se encontró la función para regresar a la presentación del reto."
@@ -2775,6 +2850,7 @@ window.ACADEMIA.EDITOR = {
     this.executionId++;
 
     this.isExecuting = false;
+    this.isBlocklyReady = false;
 
 
     /*

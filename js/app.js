@@ -1,3 +1,4 @@
+
 /* ==========================================================
    ACADEMIA PYTHON
    CONTROLADOR PRINCIPAL
@@ -5,6 +6,71 @@
    ========================================================== */
 
 window.ACADEMIA = window.ACADEMIA || {};
+
+
+/* ==========================================================
+   GESTIÓN DEL CICLO DE VIDA DEL EDITOR
+   ========================================================== */
+
+function disposeEditorSessionIfNeeded() {
+
+  const editor = window.ACADEMIA.EDITOR;
+
+  if (
+    !editor ||
+    typeof editor.dispose !== "function"
+  ) {
+    return;
+  }
+
+  /*
+   * La consola identifica que se ha renderizado
+   * la pantalla del editor, incluso si Blockly
+   * todavía está inicializándose.
+   */
+
+  const hasEditorScreen = Boolean(
+    document.getElementById("editor-console-output")
+  );
+
+  const hasWorkspace = Boolean(editor.workspace);
+
+  const isExecuting = Boolean(editor.isExecuting);
+
+  const hasPendingInput = Boolean(
+    editor.pendingInputElement ||
+    editor.pendingInputCancel
+  );
+
+  const hasResizeHandler = Boolean(editor.resizeHandler);
+
+  const hasActiveSession =
+    hasEditorScreen ||
+    hasWorkspace ||
+    isExecuting ||
+    hasPendingInput ||
+    hasResizeHandler;
+
+  if (!hasActiveSession) {
+    return;
+  }
+
+  console.log(
+    "ACADEMIA PYTHON: Finalizando sesión del editor..."
+  );
+
+  editor.dispose();
+
+  console.log(
+    "ACADEMIA PYTHON: Sesión del editor finalizada."
+  );
+
+}
+
+
+/* ==========================================================
+   CONTROLADOR PRINCIPAL
+   ========================================================== */
 
 window.ACADEMIA.APP = {
 
@@ -47,7 +113,13 @@ window.ACADEMIA.APP = {
 
     document.addEventListener("click", function (event) {
 
-      const brandButton = event.target.closest("#brand-home");
+      const target = event.target;
+
+      if (!target || typeof target.closest !== "function") {
+        return;
+      }
+
+      const brandButton = target.closest("#brand-home");
 
       if (brandButton) {
 
@@ -76,6 +148,8 @@ window.ACADEMIA.APP = {
 
   goHome: function () {
 
+    disposeEditorSessionIfNeeded();
+
     this.state = {
 
       currentScreen: "home",
@@ -100,6 +174,8 @@ window.ACADEMIA.APP = {
      ======================================================== */
 
   goTopics: function () {
+
+    disposeEditorSessionIfNeeded();
 
     this.state = {
 
@@ -140,6 +216,7 @@ window.ACADEMIA.APP = {
 
     }
 
+    disposeEditorSessionIfNeeded();
 
     this.state = {
 
@@ -186,6 +263,7 @@ window.ACADEMIA.APP = {
 
     }
 
+    disposeEditorSessionIfNeeded();
 
     this.state = {
 
@@ -245,6 +323,7 @@ window.ACADEMIA.APP = {
 
     }
 
+    disposeEditorSessionIfNeeded();
 
     this.state = {
 

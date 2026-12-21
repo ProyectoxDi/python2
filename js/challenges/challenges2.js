@@ -64,7 +64,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe guardar el nombre del estudiante en la variable nombre y mostrarlo en pantalla.",
@@ -112,7 +112,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe guardar la edad como un número y mostrar su contenido.",
@@ -166,7 +166,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe almacenar y mostrar el nombre del estudiante y su ciudad utilizando dos variables.",
@@ -216,7 +216,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar las cantidades guardadas en cuadernos, lapices y libros.",
@@ -270,7 +270,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar 25 porque es el último valor asignado a la variable puntos.",
@@ -319,7 +319,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe calcular y mostrar 20 mediante una variable resultado.",
@@ -375,7 +375,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar 50 como cantidad final de ahorros.",
@@ -423,7 +423,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar el nombre de un producto, su precio y la cantidad disponible.",
@@ -478,7 +478,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar los cinco datos escolares almacenados en sus respectivas variables.",
@@ -528,7 +528,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar 130 como resultado final de los puntos del jugador.",
@@ -591,7 +591,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar el resultado 8.",
@@ -638,7 +638,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar el resultado 8.",
@@ -690,7 +690,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar que hay 24 lápices en total.",
@@ -738,7 +738,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar que cada estudiante recibe 4 caramelos.",
@@ -791,7 +791,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar que la compra cuesta 11 soles.",
@@ -839,7 +839,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar 32 como área del rectángulo.",
@@ -893,7 +893,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar 23 soles como vuelto.",
@@ -943,7 +943,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar una capacidad total de 120 estudiantes y un resultado final de 105 participantes.",
@@ -997,7 +997,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar 16 como promedio de las tres notas.",
@@ -1047,7 +1047,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Matemáticas"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar cuatro resultados: total 26, diferencia 7, costo de dos libros 30 y promedio aproximado 8.67.",
@@ -1110,7 +1110,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe mostrar la pregunta ¿Cómo te llamas? y permitir que el usuario escriba una respuesta.",
@@ -1156,7 +1156,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe preguntar por el color favorito y permitir introducir una respuesta.",
@@ -1208,7 +1208,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe solicitar el nombre, almacenarlo en nombre y mostrar la respuesta introducida.",
@@ -1256,7 +1256,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe solicitar la ciudad, almacenar la respuesta y mostrarla en pantalla.",
@@ -1311,7 +1311,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe solicitar dos datos y mostrar el nombre y la ciudad introducidos por el usuario.",
@@ -1361,7 +1361,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe solicitar el nombre y tipo de mascota y mostrar las respuestas introducidas.",
@@ -1416,7 +1416,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe solicitar tres respuestas y mostrar los datos de la encuesta.",
@@ -1466,7 +1466,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe solicitar tres datos de la compra y mostrarlos organizadamente.",
@@ -1524,7 +1524,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe solicitar cuatro respuestas y mostrar una presentación del entrevistado.",
@@ -1581,7 +1581,7 @@ window.ACADEMIA.CHALLENGES.push(
       "Variables"
     ],
 
-    initialBlocks: [],
+    initialBlocks: null,
 
     expectedBehavior:
       "El programa debe solicitar seis datos y mostrar un resumen completo del estudiante.",
