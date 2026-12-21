@@ -1,4 +1,3 @@
-
 /* ==========================================================================
    ACADEMIA PYTHON
    ADMINISTRADOR GENERAL DEL BANCO DE RETOS
@@ -10,6 +9,8 @@
    - Consultar retos individuales.
    - Validar la estructura del banco.
    - Detectar duplicados y datos faltantes.
+   - Proteger los datos originales.
+   - Normalizar los datos entregados al resto de módulos.
    ========================================================================== */
 
 window.ACADEMIA = window.ACADEMIA || {};
@@ -27,7 +28,9 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
   const CHALLENGES_PER_TOPIC = 10;
   const TOTAL_LEVELS = 5;
   const CHALLENGES_PER_LEVEL = 2;
-  const EXPECTED_TOTAL = TOTAL_TOPICS * CHALLENGES_PER_TOPIC;
+
+  const EXPECTED_TOTAL =
+    TOTAL_TOPICS * CHALLENGES_PER_TOPIC;
 
 
   /* ==========================================================================
@@ -44,7 +47,7 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
 
 
   /* ==========================================================================
-     COMPROBACIÓN DE REGISTROS
+     COMPROBACIÓN DE OBJETOS
      ========================================================================== */
 
   function isValidObject(value) {
@@ -59,7 +62,7 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
 
 
   /* ==========================================================================
-     CONVERSIÓN Y VALIDACIÓN DE IDENTIFICADORES
+     NORMALIZACIÓN DE IDENTIFICADORES
      ========================================================================== */
 
   function normalizeId(value) {
@@ -85,6 +88,244 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
     }
 
     return number;
+
+  }
+
+
+  /* ==========================================================================
+     COPIA SEGURA DE REGISTROS
+     ========================================================================== */
+
+  function cloneValue(value) {
+
+    if (value === undefined) {
+      return undefined;
+    }
+
+    if (value === null || typeof value !== "object") {
+      return value;
+    }
+
+    return JSON.parse(JSON.stringify(value));
+
+  }
+
+
+  function cloneChallenge(challenge) {
+
+    if (!isValidObject(challenge)) {
+      return null;
+    }
+
+    try {
+
+      const copy = cloneValue(challenge);
+
+      /*
+       * Un array vacío representa un espacio de trabajo vacío.
+       * Se entrega como null para mantener un contrato uniforme.
+       *
+       * La normalización solo afecta a la copia.
+       * El banco original permanece intacto.
+       */
+
+      if (
+        Array.isArray(copy.initialBlocks) &&
+        copy.initialBlocks.length === 0
+      ) {
+
+        copy.initialBlocks = null;
+
+      }
+
+      return copy;
+
+    } catch (error) {
+
+      console.error(
+        "Academia Python: no se pudo copiar un reto.",
+        error
+      );
+
+      return null;
+
+    }
+
+  }
+
+
+  /* ==========================================================================
+     VALIDACIÓN DE TEXTOS
+     ========================================================================== */
+
+  function isValidText(value) {
+
+    return (
+      typeof value === "string" &&
+      value.trim().length > 0
+    );
+
+  }
+
+
+  /* ==========================================================================
+     VALIDACIÓN DE LISTAS DE TEXTOS
+     ========================================================================== */
+
+  function isValidTextArray(value) {
+
+    return (
+      Array.isArray(value) &&
+      value.length > 0 &&
+      value.every(function (item) {
+        return isValidText(item);
+      })
+    );
+
+  }
+
+
+  /* ==========================================================================
+     VALIDACIÓN DE CATEGORÍAS
+     ========================================================================== */
+
+  function isValidCategories(value) {
+
+    if (
+      !Array.isArray(value) ||
+      value.length === 0
+    ) {
+      return false;
+    }
+
+    return value.every(function (category) {
+
+      return (
+        typeof category === "string" &&
+        category.trim().length > 0
+      );
+
+    });
+
+  }
+
+
+  /* ==========================================================================
+     NORMALIZACIÓN DE CATEGORÍAS PARA COMPARACIÓN
+     ========================================================================== */
+
+  function normalizeCategory(value) {
+
+    if (typeof value !== "string") {
+      return "";
+    }
+
+    return value
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+  }
+
+
+  /* ==========================================================================
+     VALIDACIÓN DE SERIALIZACIÓN BLOCKLY
+     ========================================================================== */
+
+  function isValidBlocklySerialization(value) {
+
+    /*
+     * null y undefined representan un espacio de trabajo vacío.
+     */
+
+    if (
+      value === null ||
+      value === undefined
+    ) {
+      return true;
+    }
+
+
+    /*
+     * Un array vacío también se acepta como espacio vacío
+     * por compatibilidad con los registros existentes.
+     */
+
+    if (Array.isArray(value)) {
+
+      return value.length === 0;
+
+    }
+
+
+    /*
+     * La serialización de Blockly debe ser un objeto.
+     */
+
+    if (!isValidObject(value)) {
+      return false;
+    }
+
+
+    /*
+     * La serialización debe contener el objeto blocks.
+     */
+
+    if (!isValidObject(value.blocks)) {
+      return false;
+    }
+
+
+    /*
+     * El objeto blocks debe contener un array de bloques.
+     */
+
+    if (!Array.isArray(value.blocks.blocks)) {
+      return false;
+    }
+
+
+    /*
+     * Si existe languageVersion, debe ser un entero no negativo.
+     */
+
+    if (
+      value.blocks.languageVersion !== undefined &&
+      (
+        !Number.isInteger(value.blocks.languageVersion) ||
+        value.blocks.languageVersion < 0
+      )
+    ) {
+      return false;
+    }
+
+
+    /*
+     * Si existen variables, deben estar representadas
+     * mediante un array.
+     */
+
+    if (
+      value.variables !== undefined &&
+      !Array.isArray(value.variables)
+    ) {
+      return false;
+    }
+
+
+    return true;
+
+  }
+
+
+  /* ==========================================================================
+     NORMALIZACIÓN DE REGISTROS PARA ENTREGA
+     ========================================================================== */
+
+  function normalizeChallenge(challenge) {
+
+    return cloneChallenge(challenge);
 
   }
 
@@ -117,6 +358,12 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
 
         return (numberA ?? 0) - (numberB ?? 0);
 
+      })
+
+      .map(normalizeChallenge)
+
+      .filter(function (challenge) {
+        return challenge !== null;
       });
 
   }
@@ -131,19 +378,26 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
     const topic = normalizeId(topicId);
     const challenge = normalizeId(challengeId);
 
-    if (topic === null || challenge === null) {
+    if (
+      topic === null ||
+      challenge === null
+    ) {
       return null;
     }
 
-    return getDatabase().find(function (item) {
+    const result = getDatabase().find(function (item) {
 
       return (
         isValidObject(item) &&
-        item.topicId === topic &&
-        item.id === challenge
+        normalizeId(item.topicId) === topic &&
+        normalizeId(item.id) === challenge
       );
 
-    }) || null;
+    });
+
+    return result
+      ? normalizeChallenge(result)
+      : null;
 
   }
 
@@ -156,7 +410,11 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
 
     const topic = normalizeId(topicId);
 
-    if (topic === null) {
+    if (
+      topic === null ||
+      topic < 1 ||
+      topic > TOTAL_TOPICS
+    ) {
       return [];
     }
 
@@ -166,13 +424,26 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
 
         return (
           isValidObject(item) &&
-          item.topicId === topic
+          normalizeId(item.topicId) === topic
         );
 
       })
 
+      .slice()
+
       .sort(function (a, b) {
-        return a.number - b.number;
+
+        return (
+          (normalizeId(a.number) ?? 0) -
+          (normalizeId(b.number) ?? 0)
+        );
+
+      })
+
+      .map(normalizeChallenge)
+
+      .filter(function (challenge) {
+        return challenge !== null;
       });
 
   }
@@ -187,11 +458,19 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
     const topic = normalizeId(topicId);
     const level = normalizeId(levelId);
 
-    if (topic === null || level === null) {
+    if (
+      topic === null ||
+      level === null
+    ) {
       return [];
     }
 
-    if (level < 1 || level > TOTAL_LEVELS) {
+    if (
+      topic < 1 ||
+      topic > TOTAL_TOPICS ||
+      level < 1 ||
+      level > TOTAL_LEVELS
+    ) {
       return [];
     }
 
@@ -201,14 +480,27 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
 
         return (
           isValidObject(item) &&
-          item.topicId === topic &&
-          item.levelId === level
+          normalizeId(item.topicId) === topic &&
+          normalizeId(item.levelId) === level
         );
 
       })
 
+      .slice()
+
       .sort(function (a, b) {
-        return a.number - b.number;
+
+        return (
+          (normalizeId(a.number) ?? 0) -
+          (normalizeId(b.number) ?? 0)
+        );
+
+      })
+
+      .map(normalizeChallenge)
+
+      .filter(function (challenge) {
+        return challenge !== null;
       });
 
   }
@@ -234,9 +526,14 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
 
     const levels = [];
 
-    for (let level = 1; level <= TOTAL_LEVELS; level++) {
+    for (
+      let level = 1;
+      level <= TOTAL_LEVELS;
+      level++
+    ) {
 
-      const levelChallenges = getChallengesByLevel(topic, level);
+      const levelChallenges =
+        getChallengesByLevel(topic, level);
 
       levels.push({
 
@@ -268,100 +565,278 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
 
 
   /* ==========================================================================
-     ESTADÍSTICAS DEL BANCO
+     VALIDAR LA ESTRUCTURA DE UN RETO
      ========================================================================== */
 
-  function getStats() {
+  function validateChallengeFields(challenge, position, errors) {
 
-    const database = getDatabase();
+    const topicId = normalizeId(challenge.topicId);
+    const challengeId = normalizeId(challenge.id);
+    const levelId = normalizeId(challenge.levelId);
+    const number = normalizeId(challenge.number);
 
-    const topics = new Set();
-
-    database.forEach(function (challenge) {
-
-      if (
-        isValidObject(challenge) &&
-        Number.isInteger(challenge.topicId)
-      ) {
-        topics.add(challenge.topicId);
-      }
-
-    });
-
-    return {
-
-      totalChallenges: database.length,
-
-      expectedChallenges: EXPECTED_TOTAL,
-
-      totalTopics: topics.size,
-
-      expectedTopics: TOTAL_TOPICS,
-
-      totalLevels: TOTAL_LEVELS,
-
-      challengesPerTopic: CHALLENGES_PER_TOPIC,
-
-      challengesPerLevel: CHALLENGES_PER_LEVEL,
-
-      completed: database.length === EXPECTED_TOTAL
-
-    };
-
-  }
-
-
-  /* ==========================================================================
-     VALIDACIÓN DEL BANCO DE RETOS
-     ========================================================================== */
-
-  function validate() {
-
-    const database = getDatabase();
-
-    const errors = [];
-
-    const warnings = [];
-
-    const challengeIds = new Set();
-
-    const topicCounts = Object.create(null);
-
-    const levelCounts = Object.create(null);
-
-    const requiredFields = [
-
-      "id",
-      "topicId",
-      "levelId",
-      "number",
-      "title",
-      "objective",
-      "statement",
-      "instructions",
-      "hints",
-      "allowedCategories",
-      "expectedBehavior"
-
-    ];
+    const label =
+      "Registro " + position;
 
 
     /* ----------------------------------------------------------------------
-       VALIDAR CANTIDAD TOTAL
+       IDENTIFICADORES
        ---------------------------------------------------------------------- */
 
-    if (database.length !== EXPECTED_TOTAL) {
+    if (
+      topicId === null ||
+      topicId < 1 ||
+      topicId > TOTAL_TOPICS
+    ) {
 
       errors.push(
-        "Se esperaban " + EXPECTED_TOTAL +
-        " retos, pero se encontraron " + database.length + "."
+        label + ": topicId inválido."
+      );
+
+    }
+
+    if (
+      challengeId === null ||
+      challengeId < 1 ||
+      challengeId > CHALLENGES_PER_TOPIC
+    ) {
+
+      errors.push(
+        label + ": identificador de reto inválido."
+      );
+
+    }
+
+    if (
+      number === null ||
+      number < 1 ||
+      number > CHALLENGES_PER_TOPIC
+    ) {
+
+      errors.push(
+        label + ": número de reto inválido."
+      );
+
+    }
+
+    if (
+      challengeId !== null &&
+      number !== null &&
+      challengeId !== number
+    ) {
+
+      errors.push(
+        label +
+        ": el identificador no coincide con el número del reto."
       );
 
     }
 
 
     /* ----------------------------------------------------------------------
-       VALIDAR CADA RETO
+       NIVEL
+       ---------------------------------------------------------------------- */
+
+    if (
+      levelId === null ||
+      levelId < 1 ||
+      levelId > TOTAL_LEVELS
+    ) {
+
+      errors.push(
+        label + ": levelId inválido."
+      );
+
+    }
+
+    if (
+      number !== null &&
+      number >= 1 &&
+      number <= CHALLENGES_PER_TOPIC &&
+      levelId !== null &&
+      levelId >= 1 &&
+      levelId <= TOTAL_LEVELS
+    ) {
+
+      const expectedLevel = Math.ceil(
+        number / CHALLENGES_PER_LEVEL
+      );
+
+      if (levelId !== expectedLevel) {
+
+        errors.push(
+          label +
+          ": el nivel no corresponde al número del reto."
+        );
+
+      }
+
+    }
+
+
+    /* ----------------------------------------------------------------------
+       TEXTOS OBLIGATORIOS
+       ---------------------------------------------------------------------- */
+
+    [
+      "title",
+      "objective",
+      "statement",
+      "expectedBehavior"
+
+    ].forEach(function (field) {
+
+      if (!isValidText(challenge[field])) {
+
+        errors.push(
+          label +
+          ": el campo " + field +
+          " está vacío o no contiene un texto válido."
+        );
+
+      }
+
+    });
+
+
+    /* ----------------------------------------------------------------------
+       INSTRUCCIONES
+       ---------------------------------------------------------------------- */
+
+    if (!isValidTextArray(challenge.instructions)) {
+
+      errors.push(
+        label +
+        ": instructions debe ser un array con textos no vacíos."
+      );
+
+    }
+
+
+    /* ----------------------------------------------------------------------
+       PISTAS
+       ---------------------------------------------------------------------- */
+
+    if (!isValidTextArray(challenge.hints)) {
+
+      errors.push(
+        label +
+        ": hints debe ser un array con textos no vacíos."
+      );
+
+    }
+
+
+    /* ----------------------------------------------------------------------
+       CATEGORÍAS PERMITIDAS
+       ---------------------------------------------------------------------- */
+
+    if (!isValidCategories(challenge.allowedCategories)) {
+
+      errors.push(
+        label +
+        ": allowedCategories debe contener categorías de texto válidas."
+      );
+
+    } else {
+
+      /*
+       * Las categorías se normalizan únicamente para comparar.
+       * No se modifica el valor original.
+       */
+
+      const normalizedCategories =
+        challenge.allowedCategories.map(normalizeCategory);
+
+      const uniqueCategories =
+        new Set(normalizedCategories);
+
+      if (
+        uniqueCategories.size !==
+        normalizedCategories.length
+      ) {
+
+        errors.push(
+          label +
+          ": allowedCategories contiene categorías duplicadas."
+        );
+
+      }
+
+    }
+
+
+    /* ----------------------------------------------------------------------
+       BLOQUES INICIALES DE BLOCKLY
+       ---------------------------------------------------------------------- */
+
+    if (
+      !isValidBlocklySerialization(challenge.initialBlocks)
+    ) {
+
+      errors.push(
+        label +
+        ": initialBlocks no contiene una serialización Blockly válida."
+      );
+
+    }
+
+
+    /* ----------------------------------------------------------------------
+       CRITERIOS DE ÉXITO OPCIONALES
+       ---------------------------------------------------------------------- */
+
+    if (challenge.successCriteria !== undefined) {
+
+      if (!isValidTextArray(challenge.successCriteria)) {
+
+        errors.push(
+          label +
+          ": successCriteria debe ser un array de textos no vacíos."
+        );
+
+      }
+
+    }
+
+  }
+
+
+  /* ==========================================================================
+     VALIDACIÓN INTERNA DEL BANCO
+     ========================================================================== */
+
+  function validateDatabase() {
+
+    const database = getDatabase();
+
+    const errors = [];
+    const warnings = [];
+
+    const challengeIds = new Set();
+
+    const topicCounts = Object.create(null);
+    const levelCounts = Object.create(null);
+    const topicNumbers = Object.create(null);
+
+
+    /* ----------------------------------------------------------------------
+       CANTIDAD TOTAL
+       ---------------------------------------------------------------------- */
+
+    if (database.length !== EXPECTED_TOTAL) {
+
+      errors.push(
+        "Se esperaban " + EXPECTED_TOTAL +
+        " retos, pero se encontraron " +
+        database.length + "."
+      );
+
+    }
+
+
+    /* ----------------------------------------------------------------------
+       VALIDAR CADA REGISTRO
        ---------------------------------------------------------------------- */
 
     database.forEach(function (challenge, index) {
@@ -380,154 +855,48 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
       }
 
 
-      /* Verificar campos obligatorios */
-
-      requiredFields.forEach(function (field) {
-
-        if (
-          challenge[field] === undefined ||
-          challenge[field] === null
-        ) {
-
-          errors.push(
-            "Reto en posición " + position +
-            ": falta el campo " + field + "."
-          );
-
-        }
-
-      });
+      validateChallengeFields(
+        challenge,
+        position,
+        errors
+      );
 
 
-      /* Obtener identificadores */
-
-      const topicId = challenge.topicId;
-      const challengeId = challenge.id;
-      const levelId = challenge.levelId;
-      const number = challenge.number;
+      const topicId = normalizeId(challenge.topicId);
+      const challengeId = normalizeId(challenge.id);
+      const levelId = normalizeId(challenge.levelId);
+      const number = normalizeId(challenge.number);
 
 
-      /* Verificar tema */
+      /*
+       * Solo se contabilizan temas dentro del rango curricular.
+       */
 
       if (
-        !Number.isInteger(topicId) ||
+        topicId === null ||
         topicId < 1 ||
         topicId > TOTAL_TOPICS
       ) {
-
-        errors.push(
-          "Reto en posición " + position +
-          ": topicId inválido."
-        );
-
         return;
-
       }
 
 
-      /* Verificar identificador del reto */
+      topicCounts[topicId] =
+        (topicCounts[topicId] || 0) + 1;
+
+
+      /*
+       * Detectar duplicados por tema e identificador.
+       */
 
       if (
-        !Number.isInteger(challengeId) ||
-        challengeId < 1 ||
-        challengeId > CHALLENGES_PER_TOPIC
-      ) {
-
-        errors.push(
-          "Tema " + topicId +
-          ": identificador de reto inválido."
-        );
-
-      }
-
-
-      /* Verificar número del reto */
-
-      if (
-        !Number.isInteger(number) ||
-        number < 1 ||
-        number > CHALLENGES_PER_TOPIC
-      ) {
-
-        errors.push(
-          "Tema " + topicId +
-          ": número de reto inválido."
-        );
-
-      }
-
-
-      /* Verificar correspondencia entre ID y número */
-
-      if (
-        Number.isInteger(challengeId) &&
-        Number.isInteger(number) &&
-        challengeId !== number
-      ) {
-
-        errors.push(
-          "Tema " + topicId +
-          ", reto " + challengeId +
-          ": el identificador no coincide con el número del reto."
-        );
-
-      }
-
-
-      /* Verificar nivel */
-
-      if (
-        !Number.isInteger(levelId) ||
-        levelId < 1 ||
-        levelId > TOTAL_LEVELS
-      ) {
-
-        errors.push(
-          "Tema " + topicId +
-          ", reto " + challengeId +
-          ": levelId inválido."
-        );
-
-      }
-
-
-      /* Verificar correspondencia entre reto y nivel */
-
-      if (
-        Number.isInteger(number) &&
-        number >= 1 &&
-        number <= CHALLENGES_PER_TOPIC &&
-        Number.isInteger(levelId) &&
-        levelId >= 1 &&
-        levelId <= TOTAL_LEVELS
-      ) {
-
-        const expectedLevel = Math.ceil(
-          number / CHALLENGES_PER_LEVEL
-        );
-
-        if (levelId !== expectedLevel) {
-
-          errors.push(
-            "Tema " + topicId +
-            ", reto " + challengeId +
-            ": el nivel no corresponde al número del reto."
-          );
-
-        }
-
-      }
-
-
-      /* Detectar duplicados */
-
-      if (
-        Number.isInteger(challengeId) &&
+        challengeId !== null &&
         challengeId >= 1 &&
         challengeId <= CHALLENGES_PER_TOPIC
       ) {
 
-        const uniqueKey = topicId + "-" + challengeId;
+        const uniqueKey =
+          topicId + "-" + challengeId;
 
         if (challengeIds.has(uniqueKey)) {
 
@@ -545,113 +914,40 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
       }
 
 
-      /* Contabilizar retos por tema */
-
-      topicCounts[topicId] = (topicCounts[topicId] || 0) + 1;
-
-
-      /* Contabilizar retos por nivel */
+      /*
+       * Registrar números válidos para comprobar faltantes.
+       */
 
       if (
-        Number.isInteger(levelId) &&
+        number !== null &&
+        number >= 1 &&
+        number <= CHALLENGES_PER_TOPIC
+      ) {
+
+        if (!topicNumbers[topicId]) {
+          topicNumbers[topicId] = new Set();
+        }
+
+        topicNumbers[topicId].add(number);
+
+      }
+
+
+      /*
+       * Contabilizar niveles válidos.
+       */
+
+      if (
+        levelId !== null &&
         levelId >= 1 &&
         levelId <= TOTAL_LEVELS
       ) {
 
-        const levelKey = topicId + "-" + levelId;
+        const levelKey =
+          topicId + "-" + levelId;
 
-        levelCounts[levelKey] = (levelCounts[levelKey] || 0) + 1;
-
-      }
-
-
-      /* Validar textos */
-
-      [
-        "title",
-        "objective",
-        "statement",
-        "expectedBehavior"
-
-      ].forEach(function (field) {
-
-        if (
-          typeof challenge[field] !== "string" ||
-          challenge[field].trim() === ""
-        ) {
-
-          errors.push(
-            "Tema " + topicId +
-            ", reto " + challengeId +
-            ": el campo " + field + " está vacío o no es válido."
-          );
-
-        }
-
-      });
-
-
-      /* Validar instrucciones */
-
-      if (
-        !Array.isArray(challenge.instructions) ||
-        challenge.instructions.length === 0
-      ) {
-
-        errors.push(
-          "Tema " + topicId +
-          ", reto " + challengeId +
-          ": instructions debe ser un array con contenido."
-        );
-
-      }
-
-
-      /* Validar pistas */
-
-      if (
-        !Array.isArray(challenge.hints) ||
-        challenge.hints.length === 0
-      ) {
-
-        errors.push(
-          "Tema " + topicId +
-          ", reto " + challengeId +
-          ": hints debe ser un array con contenido."
-        );
-
-      }
-
-
-      /* Validar categorías permitidas */
-
-      if (
-        !Array.isArray(challenge.allowedCategories) ||
-        challenge.allowedCategories.length === 0
-      ) {
-
-        errors.push(
-          "Tema " + topicId +
-          ", reto " + challengeId +
-          ": allowedCategories debe contener categorías."
-        );
-
-      }
-
-
-      /* Validar bloques iniciales */
-
-      if (
-        challenge.initialBlocks !== null &&
-        challenge.initialBlocks !== undefined &&
-        typeof challenge.initialBlocks !== "object"
-      ) {
-
-        errors.push(
-          "Tema " + topicId +
-          ", reto " + challengeId +
-          ": initialBlocks tiene un formato no válido."
-        );
+        levelCounts[levelKey] =
+          (levelCounts[levelKey] || 0) + 1;
 
       }
 
@@ -662,9 +958,14 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
        VERIFICAR LOS 30 TEMAS
        ---------------------------------------------------------------------- */
 
-    for (let topic = 1; topic <= TOTAL_TOPICS; topic++) {
+    for (
+      let topic = 1;
+      topic <= TOTAL_TOPICS;
+      topic++
+    ) {
 
-      const count = topicCounts[topic] || 0;
+      const count =
+        topicCounts[topic] || 0;
 
       if (count !== CHALLENGES_PER_TOPIC) {
 
@@ -678,20 +979,28 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
       }
 
 
-      /* Verificar los cinco niveles */
+      /*
+       * Verificar los cinco niveles de cada tema.
+       */
 
-      for (let level = 1; level <= TOTAL_LEVELS; level++) {
+      for (
+        let level = 1;
+        level <= TOTAL_LEVELS;
+        level++
+      ) {
 
-        const key = topic + "-" + level;
+        const levelKey =
+          topic + "-" + level;
 
-        const countLevel = levelCounts[key] || 0;
+        const levelCount =
+          levelCounts[levelKey] || 0;
 
-        if (countLevel !== CHALLENGES_PER_LEVEL) {
+        if (levelCount !== CHALLENGES_PER_LEVEL) {
 
           errors.push(
             "El tema " + topic +
             ", nivel " + level +
-            " tiene " + countLevel +
+            " tiene " + levelCount +
             " retos; se esperaban " +
             CHALLENGES_PER_LEVEL + "."
           );
@@ -700,28 +1009,25 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
 
       }
 
-    }
 
+      /*
+       * Verificar que existan los números del 1 al 10.
+       */
 
-    /* ----------------------------------------------------------------------
-       VERIFICAR CONSISTENCIA DE LA NUMERACIÓN
-       ---------------------------------------------------------------------- */
+      const numbers =
+        topicNumbers[topic] || new Set();
 
-    for (let topic = 1; topic <= TOTAL_TOPICS; topic++) {
+      for (
+        let number = 1;
+        number <= CHALLENGES_PER_TOPIC;
+        number++
+      ) {
 
-      const challenges = getChallengesByTopic(topic);
-
-      const numbers = challenges.map(function (challenge) {
-        return challenge.number;
-      });
-
-      for (let number = 1; number <= CHALLENGES_PER_TOPIC; number++) {
-
-        if (!numbers.includes(number)) {
+        if (!numbers.has(number)) {
 
           errors.push(
-            "Falta el reto número " + number +
-            " en el tema " + topic + "."
+            "Falta el reto número " +
+            number + " en el tema " + topic + "."
           );
 
         }
@@ -732,10 +1038,10 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
 
 
     /* ----------------------------------------------------------------------
-       GENERAR RESULTADO
+       RESULTADO
        ---------------------------------------------------------------------- */
 
-    const result = {
+    return {
 
       valid: errors.length === 0,
 
@@ -745,16 +1051,24 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
 
       totalTopics: Object.keys(topicCounts).length,
 
+      expectedTopics: TOTAL_TOPICS,
+
       errors: errors,
 
       warnings: warnings
 
     };
 
+  }
 
-    /* ----------------------------------------------------------------------
-       MOSTRAR RESULTADO
-       ---------------------------------------------------------------------- */
+
+  /* ==========================================================================
+     VALIDACIÓN PÚBLICA DEL BANCO
+     ========================================================================== */
+
+  function validate() {
+
+    const result = validateDatabase();
 
     if (result.valid) {
 
@@ -773,6 +1087,67 @@ window.ACADEMIA.CHALLENGE_MANAGER = (function () {
     }
 
     return result;
+
+  }
+
+
+  /* ==========================================================================
+     ESTADÍSTICAS DEL BANCO
+     ========================================================================== */
+
+  function getStats() {
+
+    const database = getDatabase();
+
+    const topics = new Set();
+
+    database.forEach(function (challenge) {
+
+      if (!isValidObject(challenge)) {
+        return;
+      }
+
+      const topicId = normalizeId(challenge.topicId);
+
+      if (
+        topicId !== null &&
+        topicId >= 1 &&
+        topicId <= TOTAL_TOPICS
+      ) {
+
+        topics.add(topicId);
+
+      }
+
+    });
+
+
+    const validation = validateDatabase();
+
+    return {
+
+      totalChallenges: database.length,
+
+      expectedChallenges: EXPECTED_TOTAL,
+
+      totalTopics: topics.size,
+
+      expectedTopics: TOTAL_TOPICS,
+
+      totalLevels: TOTAL_LEVELS,
+
+      challengesPerTopic: CHALLENGES_PER_TOPIC,
+
+      challengesPerLevel: CHALLENGES_PER_LEVEL,
+
+      valid: validation.valid,
+
+      completed: (
+        database.length === EXPECTED_TOTAL &&
+        validation.valid
+      )
+
+    };
 
   }
 

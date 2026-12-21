@@ -753,7 +753,7 @@ window.ACADEMIA.EDITOR = {
 
     if (id >= 4) categories.push("variables");
 
-    if (id >= 5) categories.push("matematicas");
+    if (id >= 4) categories.push("matematicas");
 
     if (id >= 8) categories.push("decisiones");
 
@@ -761,7 +761,7 @@ window.ACADEMIA.EDITOR = {
 
     if (id >= 17) categories.push("texto");
 
-    if (id >= 18) categories.push("listas");
+    if (id >= 17) categories.push("listas");
 
     if (id >= 23) categories.push("funciones");
 
@@ -772,7 +772,6 @@ window.ACADEMIA.EDITOR = {
     return categories;
 
   },
-
 
   /* ========================================================
      CONSTRUIR CAJA DE HERRAMIENTAS
