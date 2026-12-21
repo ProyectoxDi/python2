@@ -1,4 +1,3 @@
-
 /* ==========================================================
    ACADEMIA PYTHON
    ETAPA D2 - EDITOR CON ENTRADA INTERACTIVA
@@ -97,6 +96,103 @@ window.ACADEMIA.EDITOR = {
         Number(this.currentChallengeId)
 
     ) || null;
+
+  },
+
+
+  /* ========================================================
+     CARGAR BLOQUES INICIALES DEL RETO
+     ======================================================== */
+
+  loadInitialBlocks: function (workspace, challenge) {
+
+    if (!workspace) {
+
+      throw new Error(
+        "No se encontró el espacio de trabajo de Blockly."
+      );
+
+    }
+
+    if (!challenge) {
+
+      throw new Error(
+        "No se encontró la información del reto."
+      );
+
+    }
+
+    const initialBlocks =
+      challenge.initialBlocks;
+
+    /*
+     * Los retos sin programa inicial conservan
+     * el comportamiento original: espacio vacío.
+     */
+
+    if (
+      initialBlocks === null ||
+      initialBlocks === undefined
+    ) {
+
+      return false;
+
+    }
+
+    /*
+     * La serialización nativa de Blockly utiliza
+     * un objeto JSON como estado del espacio.
+     */
+
+    if (
+      typeof initialBlocks !== "object" ||
+      Array.isArray(initialBlocks)
+    ) {
+
+      throw new Error(
+        "El programa inicial del reto tiene un formato inválido."
+      );
+
+    }
+
+    const BlocklyLibrary = window.Blockly;
+
+    if (
+      !BlocklyLibrary ||
+      !BlocklyLibrary.serialization ||
+      !BlocklyLibrary.serialization.workspaces ||
+      typeof BlocklyLibrary.serialization.workspaces.load !==
+        "function"
+    ) {
+
+      throw new Error(
+        "Blockly no dispone de la herramienta necesaria para cargar programas iniciales."
+      );
+
+    }
+
+    try {
+
+      BlocklyLibrary.serialization.workspaces.load(
+        initialBlocks,
+        workspace
+      );
+
+    } catch (error) {
+
+      console.error(
+        "ERROR AL CARGAR LOS BLOQUES INICIALES:",
+        error
+      );
+
+      throw new Error(
+        "No fue posible cargar el programa inicial de este reto: " +
+        (error.message || "formato de bloques no válido.")
+      );
+
+    }
+
+    return true;
 
   },
 
@@ -627,10 +723,8 @@ window.ACADEMIA.EDITOR = {
 
     if (id >= 23) categories.push("funciones");
 
-    /* Tema 27: Diccionarios. */
     if (id >= 27) categories.push("diccionarios");
 
-    /* Temas 28, 29 y 30: Integración. */
     if (id >= 28) categories.push("integracion");
 
     return categories;
@@ -649,10 +743,6 @@ window.ACADEMIA.EDITOR = {
 
     const toolbox = document.createElement("xml");
 
-
-    /* ======================================================
-       INICIO
-       ====================================================== */
 
     if (available.includes("inicio")) {
 
@@ -684,10 +774,6 @@ window.ACADEMIA.EDITOR = {
     }
 
 
-    /* ======================================================
-       DATOS
-       ====================================================== */
-
     if (available.includes("datos")) {
 
       toolbox.innerHTML += `
@@ -716,10 +802,6 @@ window.ACADEMIA.EDITOR = {
     }
 
 
-    /* ======================================================
-       VARIABLES
-       ====================================================== */
-
     if (available.includes("variables")) {
 
       toolbox.innerHTML += `
@@ -734,10 +816,6 @@ window.ACADEMIA.EDITOR = {
 
     }
 
-
-    /* ======================================================
-       MATEMÁTICAS
-       ====================================================== */
 
     if (available.includes("matematicas")) {
 
@@ -767,10 +845,6 @@ window.ACADEMIA.EDITOR = {
     }
 
 
-    /* ======================================================
-       DECISIONES
-       ====================================================== */
-
     if (available.includes("decisiones")) {
 
       toolbox.innerHTML += `
@@ -796,10 +870,6 @@ window.ACADEMIA.EDITOR = {
 
     }
 
-
-    /* ======================================================
-       REPETICIONES
-       ====================================================== */
 
     if (available.includes("repeticiones")) {
 
@@ -839,10 +909,6 @@ window.ACADEMIA.EDITOR = {
     }
 
 
-    /* ======================================================
-       TEXTO
-       ====================================================== */
-
     if (available.includes("texto")) {
 
       toolbox.innerHTML += `
@@ -866,10 +932,6 @@ window.ACADEMIA.EDITOR = {
 
     }
 
-
-    /* ======================================================
-       LISTAS
-       ====================================================== */
 
     if (available.includes("listas")) {
 
@@ -901,10 +963,6 @@ window.ACADEMIA.EDITOR = {
     }
 
 
-    /* ======================================================
-       FUNCIONES
-       ====================================================== */
-
     if (available.includes("funciones")) {
 
       toolbox.innerHTML += `
@@ -919,10 +977,6 @@ window.ACADEMIA.EDITOR = {
 
     }
 
-
-    /* ======================================================
-       DICCIONARIOS
-       ====================================================== */
 
     if (available.includes("diccionarios")) {
 
@@ -953,10 +1007,6 @@ window.ACADEMIA.EDITOR = {
 
     }
 
-
-    /* ======================================================
-       INTEGRACIÓN
-       ====================================================== */
 
     if (available.includes("integracion")) {
 
@@ -1115,10 +1165,6 @@ window.ACADEMIA.EDITOR = {
     }
 
 
-    /* ======================================================
-       COMPROBAR BLOQUES PERSONALIZADOS
-       ====================================================== */
-
     const customBlocks =
       window.ACADEMIA.BLOCKS;
 
@@ -1175,44 +1221,34 @@ window.ACADEMIA.EDITOR = {
     }
 
 
-    /* ======================================================
-       COMPROBAR BLOQUES ESTÁNDAR DE BLOCKLY
-       ====================================================== */
-
     const requiredStandardBlocks = [
 
-      /* Inicio y datos. */
       "text_print",
       "text",
       "math_number",
 
-      /* Matemáticas. */
       "math_arithmetic",
       "math_single",
       "math_round",
       "math_modulo",
       "math_random_int",
 
-      /* Decisiones. */
       "controls_if",
       "logic_compare",
       "logic_operation",
       "logic_boolean",
       "logic_negate",
 
-      /* Repeticiones. */
       "controls_repeat_ext",
       "controls_for",
       "controls_forEach",
       "controls_whileUntil",
       "controls_flow_statements",
 
-      /* Texto. */
       "text_join",
       "text_length",
       "text_isEmpty",
 
-      /* Listas. */
       "lists_create_with",
       "lists_repeat",
       "lists_length",
@@ -1221,7 +1257,6 @@ window.ACADEMIA.EDITOR = {
       "lists_getIndex",
       "lists_setIndex",
 
-      /* Funciones y procedimientos. */
       "procedures_defnoreturn",
       "procedures_defreturn",
       "procedures_callnoreturn",
@@ -1255,10 +1290,6 @@ window.ACADEMIA.EDITOR = {
 
     }
 
-
-    /* ======================================================
-       COMPROBAR EXTENSIONES DE CATEGORÍAS DINÁMICAS
-       ====================================================== */
 
     if (
       typeof BlocklyLibrary.VariablesDynamic !== "function" &&
@@ -1408,6 +1439,22 @@ window.ACADEMIA.EDITOR = {
 
       }
 
+
+      /*
+       * Cargar el programa inicial antes de asignar
+       * el listener de cambios y actualizar el código.
+       */
+
+      const challenge =
+        this.getCurrentChallenge();
+
+      const hasInitialBlocks =
+        this.loadInitialBlocks(
+          workspace,
+          challenge
+        );
+
+
       this.workspace = workspace;
 
       this.bindEditorActions(sessionId);
@@ -1476,8 +1523,12 @@ window.ACADEMIA.EDITOR = {
           this.currentTopicId
         ).map(name => categoryNames[name]);
 
+      const statusMessage = hasInitialBlocks
+        ? "Reto cargado con un programa inicial. Herramientas disponibles: "
+        : "Editor listo. Herramientas disponibles: ";
+
       this.updateStatus(
-        "Editor listo. Herramientas disponibles: " +
+        statusMessage +
         activeCategories.join(", ") + "."
       );
 
@@ -1833,8 +1884,16 @@ window.ACADEMIA.EDITOR = {
 
         }
 
-        if (response === true) {
-          throw new Error("El motor Python no aceptó la respuesta.");
+        /*
+         * El runtime confirma la aceptación
+         * devolviendo exactamente true.
+         */
+
+        if (response !== true) {
+
+          throw new Error(
+            "El motor Python no aceptó la respuesta."
+          );
 
         }
 

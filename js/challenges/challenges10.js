@@ -1,11 +1,56 @@
 window.ACADEMIA = window.ACADEMIA || {};
 window.ACADEMIA.CHALLENGES = window.ACADEMIA.CHALLENGES || [];
 
-window.ACADEMIA.CHALLENGES.push(
+// =========================================================================
+// ESTADOS INICIALES PARA LOS RETOS DE DEPURACIÓN
+// Compatibles con la serialización JSON de Blockly 10.4.3.
+// =========================================================================
 
-  // =========================================================================
-  // TEMA 28: ALGORITMOS INTEGRADORES (10 RETOS)
-  // =========================================================================
+const debugWorkspace = (blocks, variables = []) => ({
+  variables,
+  blocks: {
+    languageVersion: 0,
+    blocks
+  }
+});
+
+const debugBlock = (type, id, fields = {}, inputs = {}, next = null, extraState = null) => {
+  const block = { type, id };
+
+  if (Object.keys(fields).length) {
+    block.fields = fields;
+  }
+
+  if (Object.keys(inputs).length) {
+    block.inputs = inputs;
+  }
+
+  if (next) {
+    block.next = { block: next };
+  }
+
+  if (extraState) {
+    block.extraState = extraState;
+  }
+
+  return block;
+};
+
+const debugValue = block => ({ block });
+
+const debugStatement = block => ({ block });
+
+const debugVariable = (id, name) => ({
+  id,
+  name,
+  type: ""
+});
+
+// =========================================================================
+// TEMA 28: ALGORITMOS INTEGRADORES
+// =========================================================================
+
+window.ACADEMIA.CHALLENGES.push(
 
   {
     id: 1,
@@ -284,9 +329,8 @@ window.ACADEMIA.CHALLENGES.push(
     expectedBehavior: "La función debe devolver una suma de 40 y una cantidad de números pares igual a 2."
   },
 
-
   // =========================================================================
-  // TEMA 29: DEPURACIÓN (10 RETOS)
+  // TEMA 29: DEPURACIÓN
   // =========================================================================
 
   {
@@ -295,24 +339,37 @@ window.ACADEMIA.CHALLENGES.push(
     levelId: 1,
     number: 1,
     title: "Corregir una instrucción print",
-    objective: "Reconocer y corregir un error sencillo de escritura en una instrucción.",
-    statement: "El siguiente programa tiene un error: print \"Hola, estudiante\". Corrige la instrucción para que Python pueda mostrar el mensaje.",
+    objective: "Reconocer y corregir un error sencillo en el contenido de una instrucción de salida.",
+    statement: "El programa muestra el mensaje Hola estudiante, pero debe mostrar Hola, estudiante. Identifica el bloque de texto y corrige el mensaje.",
     instructions: [
-      "Observa la instrucción que presenta el error.",
-      "Recuerda cómo se escribe print() en Python.",
-      "Agrega los paréntesis necesarios.",
-      "Mantén el mensaje dentro de las comillas.",
+      "Observa el bloque que muestra el mensaje.",
+      "Identifica qué elemento falta en el texto.",
+      "Edita el contenido del bloque de texto.",
+      "Agrega la coma después de Hola.",
       "Ejecuta el programa corregido."
     ],
     hints: [
-      "print es una función.",
-      "Las funciones utilizan paréntesis para recibir sus datos.",
-      "La instrucción correcta comienza con print(.",
-      "No elimines el texto del mensaje."
+      "El bloque print() muestra el contenido de un texto.",
+      "No necesitas crear otra instrucción.",
+      "Solo debes modificar el contenido del bloque de texto.",
+      "El mensaje esperado es Hola, estudiante."
     ],
     allowedCategories: ["datos"],
-    initialBlocks: null,
-    expectedBehavior: "La instrucción corregida debe ser print(\"Hola, estudiante\") y mostrar: Hola, estudiante."
+    initialBlocks: debugWorkspace([
+      debugBlock(
+        "text_print",
+        "debug29_01_print",
+        {},
+        {
+          TEXT: debugValue(
+            debugBlock("text", "debug29_01_text", {
+              TEXT: "Hola estudiante"
+            })
+          )
+        }
+      )
+    ]),
+    expectedBehavior: "El programa debe mostrar: Hola, estudiante."
   },
 
   {
@@ -322,23 +379,54 @@ window.ACADEMIA.CHALLENGES.push(
     number: 2,
     title: "Encontrar el nombre incorrecto",
     objective: "Identificar errores en los nombres de variables.",
-    statement: "El programa tiene un error: nombre = \"Ana\" y después utiliza print(nomre). Encuentra el problema y corrige el nombre de la variable.",
+    statement: "El programa guarda el nombre Ana en una variable, pero intenta mostrar el contenido de otra variable con un nombre incorrecto. Corrige el bloque para utilizar la variable adecuada.",
     instructions: [
-      "Lee el nombre de la variable que se crea.",
-      "Observa el nombre que se utiliza en print().",
-      "Compara ambos nombres.",
-      "Corrige el nombre escrito incorrectamente.",
+      "Observa la variable que guarda el nombre Ana.",
+      "Identifica la variable utilizada en el bloque de salida.",
+      "Compara los nombres de las variables.",
+      "Corrige la referencia para utilizar nombre.",
       "Ejecuta el programa."
     ],
     hints: [
       "Python distingue los nombres de las variables.",
-      "Observa las letras de nombre y nomre.",
-      "La variable debe escribirse siempre de la misma manera.",
-      "Corrige print() para utilizar nombre."
+      "La variable correcta se llama nombre.",
+      "El bloque de salida debe utilizar la misma variable que guarda Ana.",
+      "No necesitas crear una tercera variable."
     ],
     allowedCategories: ["datos", "variables"],
-    initialBlocks: null,
-    expectedBehavior: "El programa debe mostrar: Ana. La instrucción correcta es print(nombre)."
+    initialBlocks: debugWorkspace(
+      [
+        debugBlock(
+          "variables_set",
+          "debug29_02_set",
+          { VAR: "debug29_02_nombre" },
+          {
+            VALUE: debugValue(
+              debugBlock("text", "debug29_02_text", {
+                TEXT: "Ana"
+              })
+            )
+          },
+          debugBlock(
+            "text_print",
+            "debug29_02_print",
+            {},
+            {
+              TEXT: debugValue(
+                debugBlock("variables_get", "debug29_02_get", {
+                  VAR: "debug29_02_nomre"
+                })
+              )
+            }
+          )
+        )
+      ],
+      [
+        debugVariable("debug29_02_nombre", "nombre"),
+        debugVariable("debug29_02_nomre", "nomre")
+      ]
+    ),
+    expectedBehavior: "El programa debe mostrar: Ana. El bloque de salida debe utilizar la variable nombre."
   },
 
   {
@@ -346,25 +434,38 @@ window.ACADEMIA.CHALLENGES.push(
     topicId: 29,
     levelId: 2,
     number: 3,
-    title: "Cerrar correctamente un texto",
-    objective: "Detectar errores en las comillas de una cadena de texto.",
-    statement: "El siguiente código está incompleto: mensaje = \"Bienvenido a Python. Falta corregir la instrucción para que el texto tenga sus comillas de apertura y cierre. Después muestra mensaje.",
+    title: "Completar un mensaje",
+    objective: "Detectar y corregir un contenido incompleto en una cadena de texto.",
+    statement: "El programa muestra el mensaje Bienvenido a Python, pero falta el punto final. Modifica el bloque de texto para completar correctamente el mensaje.",
     instructions: [
-      "Observa dónde comienza el texto.",
-      "Identifica qué elemento falta al final.",
-      "Agrega la comilla de cierre.",
-      "Utiliza print(mensaje) para mostrar el texto.",
+      "Observa el bloque de texto conectado a print().",
+      "Identifica el elemento que falta al final del mensaje.",
+      "Edita el texto del bloque.",
+      "Agrega el punto final.",
       "Ejecuta el programa."
     ],
     hints: [
-      "Los textos deben estar delimitados por comillas.",
-      "Si utilizas comillas dobles al inicio, debes cerrarlas con comillas dobles.",
-      "Revisa que la instrucción esté completa.",
-      "Después muestra la variable mensaje."
+      "El bloque de texto ya está conectado a print().",
+      "No necesitas agregar otra instrucción.",
+      "Modifica el contenido del texto.",
+      "El mensaje completo es Bienvenido a Python."
     ],
     allowedCategories: ["datos", "variables"],
-    initialBlocks: null,
-    expectedBehavior: "El programa debe mostrar: Bienvenido a Python. La asignación debe ser mensaje = \"Bienvenido a Python.\"."
+    initialBlocks: debugWorkspace([
+      debugBlock(
+        "text_print",
+        "debug29_03_print",
+        {},
+        {
+          TEXT: debugValue(
+            debugBlock("text", "debug29_03_text", {
+              TEXT: "Bienvenido a Python"
+            })
+          )
+        }
+      )
+    ]),
+    expectedBehavior: "El programa debe mostrar: Bienvenido a Python. con el punto final."
   },
 
   {
@@ -373,25 +474,82 @@ window.ACADEMIA.CHALLENGES.push(
     levelId: 2,
     number: 4,
     title: "Corregir una comparación",
-    objective: "Diferenciar el operador de asignación del operador de comparación.",
-    statement: "El programa quiere comprobar si edad es igual a 10, pero tiene este error: if edad = 10:. Corrige la condición y muestra Tienes 10 años cuando se cumpla.",
+    objective: "Diferenciar el operador de igualdad de otros operadores de comparación.",
+    statement: "El programa debe comprobar si edad es igual a 10. Sin embargo, utiliza el operador diferente de. Corrige el bloque de comparación para comprobar la igualdad.",
     instructions: [
-      "Observa el operador utilizado en la condición.",
-      "Recuerda que = sirve para asignar un valor.",
-      "Para comparar dos valores utiliza ==.",
-      "Corrige la condición if.",
-      "Muestra Tienes 10 años dentro del bloque de la condición.",
-      "Prueba el programa con edad = 10."
+      "Observa la condición del bloque if.",
+      "Identifica el operador de comparación.",
+      "Cambia el operador por igualdad.",
+      "Conserva la variable edad y el valor 10.",
+      "Ejecuta el programa."
     ],
     hints: [
-      "El problema está en el signo utilizado para comparar.",
-      "Para comprobar igualdad se utilizan dos signos iguales.",
-      "La condición debe comenzar con if edad == 10:.",
-      "No olvides los dos puntos al final."
+      "El bloque de comparación tiene varias opciones.",
+      "Selecciona la opción de igualdad.",
+      "La condición debe comprobar si edad es igual a 10.",
+      "Con edad igual a 10 debe mostrarse Tienes 10 años."
     ],
     allowedCategories: ["datos", "variables", "decisiones"],
-    initialBlocks: null,
-    expectedBehavior: "Con edad = 10, el programa debe mostrar: Tienes 10 años."
+    initialBlocks: debugWorkspace(
+      [
+        debugBlock(
+          "variables_set",
+          "debug29_04_set",
+          { VAR: "debug29_04_edad" },
+          {
+            VALUE: debugValue(
+              debugBlock("math_number", "debug29_04_number", {
+                NUM: 10
+              })
+            )
+          },
+          debugBlock(
+            "controls_if",
+            "debug29_04_if",
+            {},
+            {
+              IF0: debugValue(
+                debugBlock(
+                  "logic_compare",
+                  "debug29_04_compare",
+                  { OP: "NEQ" },
+                  {
+                    A: debugValue(
+                      debugBlock("variables_get", "debug29_04_get", {
+                        VAR: "debug29_04_edad"
+                      })
+                    ),
+                    B: debugValue(
+                      debugBlock("math_number", "debug29_04_compare_number", {
+                        NUM: 10
+                      })
+                    )
+                  }
+                )
+              ),
+              DO0: debugStatement(
+                debugBlock(
+                  "text_print",
+                  "debug29_04_print",
+                  {},
+                  {
+                    TEXT: debugValue(
+                      debugBlock("text", "debug29_04_text", {
+                        TEXT: "Tienes 10 años"
+                      })
+                    )
+                  }
+                )
+              )
+            }
+          )
+        )
+      ],
+      [
+        debugVariable("debug29_04_edad", "edad")
+      ]
+    ),
+    expectedBehavior: "Con edad igual a 10, el programa debe mostrar: Tienes 10 años."
   },
 
   {
@@ -399,25 +557,81 @@ window.ACADEMIA.CHALLENGES.push(
     topicId: 29,
     levelId: 3,
     number: 5,
-    title: "Corregir la indentación",
-    objective: "Reconocer la importancia de la indentación en los bloques de código.",
-    statement: "El siguiente programa tiene un problema de indentación: nota = 16; if nota >= 11:; print(\"Aprobado\"). Corrige la posición de print() para que pertenezca al bloque if.",
+    title: "Corregir la ubicación de una instrucción",
+    objective: "Reconocer la importancia de organizar las instrucciones dentro de un bloque condicional.",
+    statement: "El programa debe mostrar Aprobado solamente cuando la nota sea mayor o igual a 11. Sin embargo, el bloque que muestra el mensaje está fuera de la condición. Muévelo al interior del bloque if.",
     instructions: [
-      "Identifica la condición if.",
-      "Observa que print() debe ejecutarse cuando la condición sea verdadera.",
-      "Coloca print() con sangría dentro del bloque if.",
-      "Mantén los dos puntos al final de la condición.",
+      "Observa el bloque if.",
+      "Identifica el bloque que muestra Aprobado.",
+      "Comprueba si está dentro o fuera de la condición.",
+      "Conecta print() dentro del espacio de instrucciones del bloque if.",
       "Ejecuta el programa."
     ],
     hints: [
-      "Python utiliza espacios para organizar los bloques.",
-      "Las instrucciones dentro de if deben tener sangría.",
-      "Utiliza cuatro espacios antes de print().",
-      "No coloques print() al mismo nivel que if."
+      "El bloque if contiene un espacio para las instrucciones que dependen de la condición.",
+      "El bloque print() debe estar dentro de ese espacio.",
+      "La nota inicial es 16.",
+      "El mensaje debe mostrarse cuando la condición sea verdadera."
     ],
     allowedCategories: ["datos", "decisiones"],
-    initialBlocks: null,
-    expectedBehavior: "El programa corregido debe mostrar: Aprobado."
+    initialBlocks: debugWorkspace(
+      [
+        debugBlock(
+          "variables_set",
+          "debug29_05_set",
+          { VAR: "debug29_05_nota" },
+          {
+            VALUE: debugValue(
+              debugBlock("math_number", "debug29_05_number", {
+                NUM: 16
+              })
+            )
+          },
+          debugBlock(
+            "controls_if",
+            "debug29_05_if",
+            {},
+            {
+              IF0: debugValue(
+                debugBlock(
+                  "logic_compare",
+                  "debug29_05_compare",
+                  { OP: "GTE" },
+                  {
+                    A: debugValue(
+                      debugBlock("variables_get", "debug29_05_get", {
+                        VAR: "debug29_05_nota"
+                      })
+                    ),
+                    B: debugValue(
+                      debugBlock("math_number", "debug29_05_limit", {
+                        NUM: 11
+                      })
+                    )
+                  }
+                )
+              )
+            },
+            debugBlock(
+              "text_print",
+              "debug29_05_print",
+              {},
+              {
+                TEXT: debugValue(
+                  debugBlock("text", "debug29_05_text", {
+                    TEXT: "Aprobado"
+                  })
+                )
+              }
+            )
+          )
+        )
+      ],
+      [
+        debugVariable("debug29_05_nota", "nota")
+      ]
+    ),
+    expectedBehavior: "El bloque print() debe quedar dentro del bloque if y mostrar: Aprobado."
   },
 
   {
@@ -427,22 +641,66 @@ window.ACADEMIA.CHALLENGES.push(
     number: 6,
     title: "Corregir el rango de repetición",
     objective: "Detectar un error en los límites de un ciclo for.",
-    statement: "El programa utiliza for numero in range(1, 5): para mostrar los números del 1 al 5. Sin embargo, solamente muestra del 1 al 4. Corrige el rango para incluir el número 5.",
+    statement: "El programa utiliza un ciclo para mostrar los números del 1 al 5, pero su límite final hace que solamente muestre del 1 al 4. Corrige el valor final del ciclo.",
     instructions: [
-      "Observa el valor inicial y final de range().",
-      "Recuerda que el límite final de range() no se incluye.",
-      "Modifica el límite final.",
-      "Mantén print(numero) dentro del ciclo.",
+      "Observa el bloque de repetición.",
+      "Identifica el valor inicial y el valor final.",
+      "Comprueba que el ciclo solamente llega al número 4.",
+      "Modifica el límite final para incluir el número 5.",
       "Ejecuta el programa."
     ],
     hints: [
-      "range(1, 5) llega hasta el 4.",
-      "El segundo valor de range() indica dónde se detiene, sin incluirlo.",
-      "Para llegar al 5 debes utilizar range(1, 6).",
-      "No cambies el valor inicial."
+      "El bloque de repetición tiene un valor inicial y uno final.",
+      "Actualmente el límite final es 4.",
+      "Modifica el límite final a 5.",
+      "El ciclo debe mostrar los números del 1 al 5."
     ],
     allowedCategories: ["datos", "repeticiones"],
-    initialBlocks: null,
+    initialBlocks: debugWorkspace(
+      [
+        debugBlock(
+          "controls_for",
+          "debug29_06_for",
+          {
+            VAR: "debug29_06_numero"
+          },
+          {
+            FROM: debugValue(
+              debugBlock("math_number", "debug29_06_from", {
+                NUM: 1
+              })
+            ),
+            TO: debugValue(
+              debugBlock("math_number", "debug29_06_to", {
+                NUM: 4
+              })
+            ),
+            BY: debugValue(
+              debugBlock("math_number", "debug29_06_by", {
+                NUM: 1
+              })
+            ),
+            DO: debugStatement(
+              debugBlock(
+                "text_print",
+                "debug29_06_print",
+                {},
+                {
+                  TEXT: debugValue(
+                    debugBlock("variables_get", "debug29_06_get", {
+                      VAR: "debug29_06_numero"
+                    })
+                  )
+                }
+              )
+            )
+          }
+        )
+      ],
+      [
+        debugVariable("debug29_06_numero", "numero")
+      ]
+    ),
     expectedBehavior: "El programa debe mostrar los números 1, 2, 3, 4 y 5, cada uno en una línea."
   },
 
@@ -453,23 +711,107 @@ window.ACADEMIA.CHALLENGES.push(
     number: 7,
     title: "Corregir un acumulador",
     objective: "Identificar un error lógico en la actualización de una suma.",
-    statement: "El siguiente programa intenta sumar [2, 3, 4, 6], pero utiliza total = numero dentro del ciclo. Corrige la operación para que acumule todos los valores.",
+    statement: "El siguiente programa intenta sumar [2, 3, 4, 6], pero reemplaza el total anterior por cada número. Corrige la operación para que acumule todos los valores.",
     instructions: [
-      "Crea o conserva la lista [2, 3, 4, 6].",
-      "Inicializa total con 0.",
-      "Recorre la lista con for.",
-      "Observa cómo se actualiza total.",
+      "Observa la lista de números.",
+      "Identifica la variable total.",
+      "Revisa la operación que actualiza total.",
       "Corrige la operación para sumar el número actual al total anterior.",
       "Muestra total después del ciclo."
     ],
     hints: [
       "Un acumulador conserva el resultado anterior.",
       "No debes reemplazar total por cada número.",
-      "Utiliza total = total + numero.",
+      "Debes sumar el número actual al total.",
       "La suma debe incluir los cuatro elementos."
     ],
     allowedCategories: ["datos", "listas", "repeticiones", "matematicas"],
-    initialBlocks: null,
+    initialBlocks: debugWorkspace(
+      [
+        debugBlock(
+          "variables_set",
+          "debug29_07_total_init",
+          { VAR: "debug29_07_total" },
+          {
+            VALUE: debugValue(
+              debugBlock("math_number", "debug29_07_zero", {
+                NUM: 0
+              })
+            )
+          },
+          debugBlock(
+            "controls_forEach",
+            "debug29_07_foreach",
+            {
+              VAR: "debug29_07_numero"
+            },
+            {
+              LIST: debugValue(
+                debugBlock(
+                  "lists_create_with",
+                  "debug29_07_list",
+                  {},
+                  {
+                    ADD0: debugValue(
+                      debugBlock("math_number", "debug29_07_n1", {
+                        NUM: 2
+                      })
+                    ),
+                    ADD1: debugValue(
+                      debugBlock("math_number", "debug29_07_n2", {
+                        NUM: 3
+                      })
+                    ),
+                    ADD2: debugValue(
+                      debugBlock("math_number", "debug29_07_n3", {
+                        NUM: 4
+                      })
+                    ),
+                    ADD3: debugValue(
+                      debugBlock("math_number", "debug29_07_n4", {
+                        NUM: 6
+                      })
+                    )
+                  },
+                  null,
+                  { itemCount: 4 }
+                )
+              ),
+              DO: debugStatement(
+                debugBlock(
+                  "variables_set",
+                  "debug29_07_total_wrong",
+                  { VAR: "debug29_07_total" },
+                  {
+                    VALUE: debugValue(
+                      debugBlock("variables_get", "debug29_07_number_get", {
+                        VAR: "debug29_07_numero"
+                      })
+                    )
+                  }
+                )
+              )
+            },
+            debugBlock(
+              "text_print",
+              "debug29_07_print",
+              {},
+              {
+                TEXT: debugValue(
+                  debugBlock("variables_get", "debug29_07_total_get", {
+                    VAR: "debug29_07_total"
+                  })
+                )
+              }
+            )
+          )
+        )
+      ],
+      [
+        debugVariable("debug29_07_total", "total"),
+        debugVariable("debug29_07_numero", "numero")
+      ]
+    ),
     expectedBehavior: "La suma corregida debe ser 15."
   },
 
@@ -480,22 +822,73 @@ window.ACADEMIA.CHALLENGES.push(
     number: 8,
     title: "Corregir una posición de lista",
     objective: "Identificar un error de índice al consultar un elemento de una lista.",
-    statement: "La lista frutas = [\"Manzana\", \"Pera\", \"Uva\"] contiene tres elementos. El programa utiliza print(frutas[3]) para mostrar Uva. Corrige el índice.",
+    statement: "La lista frutas contiene Manzana, Pera y Uva. El programa intenta mostrar Uva, pero consulta una posición incorrecta. Corrige el índice.",
     instructions: [
       "Observa los elementos de la lista.",
       "Recuerda que las posiciones comienzan desde 0.",
       "Identifica la posición de Uva.",
-      "Corrige el número dentro de los corchetes.",
-      "Ejecuta print() con el índice correcto."
+      "Corrige el índice del bloque que consulta la lista.",
+      "Ejecuta el programa."
     ],
     hints: [
       "Manzana está en la posición 0.",
       "Pera está en la posición 1.",
       "Uva está en la posición 2.",
-      "Utiliza frutas[2]."
+      "El bloque de consulta debe utilizar la posición correspondiente a Uva."
     ],
     allowedCategories: ["datos", "listas"],
-    initialBlocks: null,
+    initialBlocks: debugWorkspace([
+      debugBlock(
+        "text_print",
+        "debug29_08_print",
+        {},
+        {
+          TEXT: debugValue(
+            debugBlock(
+              "lists_getIndex",
+              "debug29_08_get_index",
+              {
+                MODE: "GET",
+                WHERE: "FROM_START"
+              },
+              {
+                VALUE: debugValue(
+                  debugBlock(
+                    "lists_create_with",
+                    "debug29_08_list",
+                    {},
+                    {
+                      ADD0: debugValue(
+                        debugBlock("text", "debug29_08_fruit1", {
+                          TEXT: "Manzana"
+                        })
+                      ),
+                      ADD1: debugValue(
+                        debugBlock("text", "debug29_08_fruit2", {
+                          TEXT: "Pera"
+                        })
+                      ),
+                      ADD2: debugValue(
+                        debugBlock("text", "debug29_08_fruit3", {
+                          TEXT: "Uva"
+                        })
+                      )
+                    },
+                    null,
+                    { itemCount: 3 }
+                  )
+                ),
+                AT: debugValue(
+                  debugBlock("math_number", "debug29_08_index", {
+                    NUM: 4
+                  })
+                )
+              }
+            )
+          )
+        }
+      )
+    ]),
     expectedBehavior: "El programa debe mostrar: Uva."
   },
 
@@ -506,20 +899,20 @@ window.ACADEMIA.CHALLENGES.push(
     number: 9,
     title: "Corregir el resultado de una función",
     objective: "Detectar la diferencia entre mostrar y devolver un valor desde una función.",
-    statement: "La función doble utiliza print(numero * 2), pero después el programa guarda su resultado en una variable y muestra esa variable. El resultado guardado es None. Corrige la función para que devuelva el doble de 5.",
+    statement: "La función doble muestra el resultado con print(), pero el programa necesita guardar ese resultado en una variable. Modifica la función para que devuelva el doble de 5.",
     instructions: [
       "Observa la función doble.",
-      "Identifica la instrucción print(numero * 2).",
-      "Recuerda que print() muestra un valor, pero no lo devuelve.",
-      "Cambia la instrucción para utilizar return.",
-      "Ejecuta resultado = doble(5).",
-      "Muestra resultado."
+      "Identifica la instrucción que muestra el resultado.",
+      "Recuerda que mostrar un valor no significa devolverlo.",
+      "Modifica la función para que utilice return.",
+      "Guarda el resultado de doble(5) en una variable.",
+      "Muestra la variable resultado."
     ],
     hints: [
       "La función debe entregar el resultado al programa.",
-      "Utiliza return en lugar de print() dentro de la función.",
-      "Escribe return numero * 2.",
-      "La llamada doble(5) debe devolver un valor que pueda guardarse."
+      "El bloque print() muestra información.",
+      "El bloque return devuelve un valor.",
+      "La llamada doble(5) debe devolver 10."
     ],
     allowedCategories: ["datos", "funciones", "matematicas"],
     initialBlocks: null,
@@ -533,30 +926,140 @@ window.ACADEMIA.CHALLENGES.push(
     number: 10,
     title: "Depurar un algoritmo de suma",
     objective: "Identificar y corregir un error lógico dentro de un algoritmo con ciclos y condiciones.",
-    statement: "El programa debe sumar los números impares del 1 al 5. Sin embargo, cuando encuentra un número impar utiliza total = numero y reemplaza el resultado anterior. Corrige el acumulador para obtener la suma correcta.",
+    statement: "El programa debe sumar los números impares del 1 al 5. Sin embargo, cuando encuentra un número impar reemplaza el resultado anterior. Corrige el acumulador para obtener la suma correcta.",
     instructions: [
-      "Crea una variable total con el valor 0.",
-      "Recorre los números del 1 al 5 con for.",
-      "Comprueba si el número es impar utilizando numero % 2 == 1.",
-      "Observa la operación que actualiza total.",
+      "Observa la variable total.",
+      "Revisa el ciclo que recorre los números del 1 al 5.",
+      "Comprueba la condición que identifica los impares.",
+      "Identifica la operación que actualiza total.",
       "Corrige la operación para acumular los números impares.",
       "Muestra total después del ciclo."
     ],
     hints: [
       "Los números impares del 1 al 5 son 1, 3 y 5.",
-      "La condición numero % 2 == 1 identifica los impares.",
+      "La condición debe identificar los números impares.",
       "El acumulador debe conservar la suma anterior.",
-      "Utiliza total = total + numero.",
-      "Comprueba que se sumen los tres números."
+      "Debes sumar el número actual al total.",
+      "Comprueba que el resultado final sea 9."
     ],
     allowedCategories: ["datos", "decisiones", "repeticiones", "matematicas"],
-    initialBlocks: null,
+    initialBlocks: debugWorkspace(
+      [
+        debugBlock(
+          "variables_set",
+          "debug29_10_total_init",
+          { VAR: "debug29_10_total" },
+          {
+            VALUE: debugValue(
+              debugBlock("math_number", "debug29_10_zero", {
+                NUM: 0
+              })
+            )
+          },
+          debugBlock(
+            "controls_for",
+            "debug29_10_for",
+            {
+              VAR: "debug29_10_numero"
+            },
+            {
+              FROM: debugValue(
+                debugBlock("math_number", "debug29_10_from", {
+                  NUM: 1
+                })
+              ),
+              TO: debugValue(
+                debugBlock("math_number", "debug29_10_to", {
+                  NUM: 5
+                })
+              ),
+              BY: debugValue(
+                debugBlock("math_number", "debug29_10_by", {
+                  NUM: 1
+                })
+              ),
+              DO: debugStatement(
+                debugBlock(
+                  "controls_if",
+                  "debug29_10_if",
+                  {},
+                  {
+                    IF0: debugValue(
+                      debugBlock(
+                        "logic_compare",
+                        "debug29_10_compare",
+                        { OP: "EQ" },
+                        {
+                          A: debugValue(
+                            debugBlock(
+                              "math_modulo",
+                              "debug29_10_modulo",
+                              {},
+                              {
+                                DIVIDEND: debugValue(
+                                  debugBlock("variables_get", "debug29_10_get", {
+                                    VAR: "debug29_10_numero"
+                                  })
+                                ),
+                                DIVISOR: debugValue(
+                                  debugBlock("math_number", "debug29_10_two", {
+                                    NUM: 2
+                                  })
+                                )
+                              }
+                            )
+                          ),
+                          B: debugValue(
+                            debugBlock("math_number", "debug29_10_remainder", {
+                              NUM: 1
+                            })
+                          )
+                        }
+                      )
+                    ),
+                    DO0: debugStatement(
+                      debugBlock(
+                        "variables_set",
+                        "debug29_10_total_wrong",
+                        { VAR: "debug29_10_total" },
+                        {
+                          VALUE: debugValue(
+                            debugBlock("variables_get", "debug29_10_number_get", {
+                              VAR: "debug29_10_numero"
+                            })
+                          )
+                        }
+                      )
+                    )
+                  }
+                )
+              )
+            },
+            debugBlock(
+              "text_print",
+              "debug29_10_print",
+              {},
+              {
+                TEXT: debugValue(
+                  debugBlock("variables_get", "debug29_10_total_get", {
+                    VAR: "debug29_10_total"
+                  })
+                )
+              }
+            )
+          )
+        )
+      ],
+      [
+        debugVariable("debug29_10_total", "total"),
+        debugVariable("debug29_10_numero", "numero")
+      ]
+    ),
     expectedBehavior: "La suma de 1 + 3 + 5 debe ser 9."
   },
 
-
   // =========================================================================
-  // TEMA 30: PROYECTO FINAL (10 RETOS)
+  // TEMA 30: PROYECTO FINAL
   // =========================================================================
 
   {
