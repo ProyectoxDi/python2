@@ -825,15 +825,15 @@ window.ACADEMIA.CHALLENGES.push(
     statement: "La lista frutas contiene Manzana, Pera y Uva. El programa intenta mostrar Uva, pero consulta una posición incorrecta. Corrige el índice.",
     instructions: [
       "Observa los elementos de la lista.",
-      "Recuerda que las posiciones comienzan desde 0.",
+      "Recuerda que este bloque utiliza posiciones desde 1.",
       "Identifica la posición de Uva.",
       "Corrige el índice del bloque que consulta la lista.",
       "Ejecuta el programa."
     ],
     hints: [
-      "Manzana está en la posición 0.",
-      "Pera está en la posición 1.",
-      "Uva está en la posición 2.",
+      "Manzana está en la posición 1.",
+      "Pera está en la posición 2.",
+      "Uva está en la posición 3.",
       "El bloque de consulta debe utilizar la posición correspondiente a Uva."
     ],
     allowedCategories: ["datos", "listas"],
@@ -915,7 +915,125 @@ window.ACADEMIA.CHALLENGES.push(
       "La llamada doble(5) debe devolver 10."
     ],
     allowedCategories: ["datos", "funciones", "matematicas"],
-    initialBlocks: null,
+    initialBlocks: debugWorkspace(
+      [
+        debugBlock(
+          "procedures_defreturn",
+          "debug29_09_definition",
+          {
+            NAME: "doble"
+          },
+          {
+            STACK: debugStatement(
+              debugBlock(
+                "text_print",
+                "debug29_09_print_inside",
+                {},
+                {
+                  TEXT: debugValue(
+                    debugBlock(
+                      "math_arithmetic",
+                      "debug29_09_multiplication",
+                      {
+                        OP: "MULTIPLY"
+                      },
+                      {
+                        A: debugValue(
+                          debugBlock(
+                            "variables_get",
+                            "debug29_09_parameter_get",
+                            {
+                              VAR: {
+                                id: "debug29_09_parameter_numero"
+                              }
+                            }
+                          )
+                        ),
+                        B: debugValue(
+                          debugBlock(
+                            "math_number",
+                            "debug29_09_number_two",
+                            {
+                              NUM: 2
+                            }
+                          )
+                        )
+                      }
+                    )
+                  )
+                }
+              )
+            )
+          },
+          null,
+          {
+            params: [
+              {
+                name: "numero",
+                id: "debug29_09_parameter_numero"
+              }
+            ]
+          }
+        ),
+
+        debugBlock(
+          "variables_set",
+          "debug29_09_result_assignment",
+          {
+            VAR: {
+              id: "debug29_09_resultado"
+            }
+          },
+          {
+            VALUE: debugValue(
+              debugBlock(
+                "procedures_callreturn",
+                "debug29_09_function_call",
+                {},
+                {
+                  ARG0: debugValue(
+                    debugBlock(
+                      "math_number",
+                      "debug29_09_argument_five",
+                      {
+                        NUM: 5
+                      }
+                    )
+                  )
+                },
+                null,
+                {
+                  name: "doble",
+                  params: ["numero"]
+                }
+              )
+            )
+          },
+          debugBlock(
+            "text_print",
+            "debug29_09_print_result",
+            {},
+            {
+              TEXT: debugValue(
+                debugBlock(
+                  "variables_get",
+                  "debug29_09_result_get",
+                  {
+                    VAR: {
+                      id: "debug29_09_resultado"
+                    }
+                  }
+                )
+              )
+            }
+          )
+        )
+      ],
+      [
+        debugVariable("debug29_09_parameter_numero", "numero"),
+        debugVariable("debug29_09_resultado", "resultado")
+      ]
+    ),
     expectedBehavior: "La función debe devolver 10 y la variable resultado debe contener 10."
   },
 
