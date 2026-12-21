@@ -1,0 +1,2900 @@
+
+/* ==========================================================
+   ACADEMIA PYTHON
+   ETAPA D2 - EDITOR CON ENTRADA INTERACTIVA
+   BLOCKLY + PYTHON + PYODIDE AISLADO + INPUT()
+   ========================================================== */
+
+window.ACADEMIA = window.ACADEMIA || {};
+
+window.ACADEMIA.EDITOR = {
+
+  workspace: null,
+
+  currentTopicId: null,
+  currentLevelId: null,
+  currentChallengeId: null,
+
+  resizeHandler: null,
+
+  isExecuting: false,
+
+  pendingInputElement: null,
+  pendingInputCancel: null,
+
+  /* Control de sesiones y ejecuciones. */
+  sessionId: 0,
+  executionId: 0,
+
+
+  /* ========================================================
+     UTILIDADES
+     ======================================================== */
+
+  escapeHTML: function (value) {
+
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+
+  },
+
+
+  isCurrentSession: function (sessionId) {
+
+    return (
+      sessionId === this.sessionId &&
+      !!document.getElementById("editor-console-output")
+    );
+
+  },
+
+
+  isCurrentExecution: function (sessionId, executionId) {
+
+    return (
+      this.isCurrentSession(sessionId) &&
+      executionId === this.executionId &&
+      this.isExecuting
+    );
+
+  },
+
+
+  /* ========================================================
+     RECUPERAR RETO ACTUAL
+     ======================================================== */
+
+  getCurrentChallenge: function () {
+
+    const manager =
+      window.ACADEMIA.CHALLENGE_MANAGER;
+
+    if (
+      manager &&
+      typeof manager.getChallenge === "function"
+    ) {
+
+      return manager.getChallenge(
+        this.currentTopicId,
+        this.currentChallengeId
+      );
+
+    }
+
+    const challenges =
+      window.ACADEMIA.CHALLENGES || [];
+
+    return challenges.find(challenge =>
+
+      Number(challenge.topicId) ===
+        Number(this.currentTopicId) &&
+
+      Number(challenge.id) ===
+        Number(this.currentChallengeId)
+
+    ) || null;
+
+  },
+
+
+  /* ========================================================
+     MOSTRAR INFORMACIÓN DEL RETO
+     ======================================================== */
+
+  renderChallengeInformation: function () {
+
+    const challenge =
+      this.getCurrentChallenge();
+
+    const statementElement =
+      document.getElementById(
+        "editor-challenge-statement"
+      );
+
+    const instructionsElement =
+      document.getElementById(
+        "editor-challenge-instructions"
+      );
+
+    if (
+      !statementElement ||
+      !instructionsElement
+    ) {
+      return;
+    }
+
+    if (!challenge) {
+
+      statementElement.textContent =
+        "No se pudo recuperar el enunciado de este reto.";
+
+      instructionsElement.innerHTML = `
+        <li>
+          Regresa a la presentación del reto
+          y vuelve a ingresar al editor.
+        </li>
+      `;
+
+      console.warn(
+        "No se encontró el reto:",
+        this.currentTopicId,
+        this.currentChallengeId
+      );
+
+      return;
+
+    }
+
+    statementElement.textContent =
+      challenge.statement ||
+      "Este reto todavía no tiene un enunciado registrado.";
+
+    const instructions =
+      Array.isArray(challenge.instructions)
+        ? challenge.instructions
+        : [];
+
+    if (!instructions.length) {
+
+      instructionsElement.innerHTML = `
+        <li>
+          Este reto todavía no tiene instrucciones registradas.
+        </li>
+      `;
+
+      return;
+
+    }
+
+    instructionsElement.innerHTML =
+      instructions.map(instruction => `
+
+        <li>
+          ${this.escapeHTML(instruction)}
+        </li>
+
+      `).join("");
+
+  },
+
+
+  /* ========================================================
+     INICIALIZAR EDITOR
+     ======================================================== */
+
+  initialize: function (topicId, levelId, challengeId) {
+
+    this.dispose();
+
+    const sessionId = this.sessionId;
+
+    this.currentTopicId = topicId;
+    this.currentLevelId = levelId;
+    this.currentChallengeId = challengeId;
+
+    this.isExecuting = false;
+
+    const academy = window.ACADEMIA.ACADEMY;
+    const appController = window.ACADEMIA.APP;
+
+    if (
+      !academy ||
+      !Array.isArray(window.ACADEMIA.TOPICS) ||
+      !Array.isArray(academy.levels) ||
+      typeof academy.renderHeader !== "function" ||
+      typeof academy.renderFooter !== "function"
+    ) {
+
+      console.error(
+        "No se encontraron las dependencias necesarias para inicializar el editor."
+      );
+
+      if (
+        appController &&
+        typeof appController.goTopics === "function"
+      ) {
+
+        appController.goTopics();
+
+      }
+
+      return;
+
+    }
+
+    const topic = window.ACADEMIA.TOPICS.find(
+      item => Number(item.id) === Number(topicId)
+    );
+
+    const level = academy.levels.find(
+      item => Number(item.id) === Number(levelId)
+    );
+
+    if (!topic || !level) {
+
+      console.warn(
+        "No se encontró el tema o nivel solicitado.",
+        { topicId, levelId }
+      );
+
+      if (
+        appController &&
+        typeof appController.goTopics === "function"
+      ) {
+
+        appController.goTopics();
+
+      }
+
+      return;
+
+    }
+
+    const app = document.getElementById("app");
+
+    if (!app) return;
+
+    app.innerHTML = `
+
+      <div class="app-container">
+
+        ${academy.renderHeader()}
+
+        <main class="main-content editor-page">
+
+          <div class="editor-heading">
+
+            <button
+              class="back-link"
+              id="editor-back-challenge"
+              type="button"
+            >
+              ← Volver a la presentación del reto
+            </button>
+
+            <span class="section-label">
+              ACADEMIA PYTHON · ENTORNO DE PROGRAMACIÓN
+            </span>
+
+            <h1>
+              Construye tu programa
+            </h1>
+
+            <p>
+              Organiza los bloques y observa cómo se convierten
+              automáticamente en código Python.
+            </p>
+
+          </div>
+
+
+          <section class="editor-toolbar">
+
+            <div class="editor-toolbar-info">
+
+              <div class="editor-toolbar-icon">
+                🧩
+              </div>
+
+              <div>
+
+                <strong>
+                  ${this.escapeHTML(topic.name)}
+                </strong>
+
+                <span>
+                  Nivel ${this.escapeHTML(level.id)}
+                  · ${this.escapeHTML(level.name)}
+                  · Reto ${this.escapeHTML(challengeId)}
+                </span>
+
+              </div>
+
+            </div>
+
+
+            <div class="editor-toolbar-actions">
+
+              <button
+                class="editor-tool-button"
+                id="editor-undo"
+                type="button"
+              >
+                ↶ Deshacer
+              </button>
+
+              <button
+                class="editor-tool-button"
+                id="editor-redo"
+                type="button"
+              >
+                ↷ Rehacer
+              </button>
+
+              <button
+                class="editor-tool-button"
+                id="editor-center"
+                type="button"
+              >
+                ⊙ Centrar
+              </button>
+
+              <button
+                class="editor-tool-button"
+                id="editor-clear"
+                type="button"
+              >
+                🗑 Limpiar bloques
+              </button>
+
+            </div>
+
+          </section>
+
+
+          <section class="editor-challenge-information">
+
+            <article class="editor-challenge-card">
+
+              <div class="editor-challenge-card-header">
+
+                <span class="editor-challenge-icon">
+                  📘
+                </span>
+
+                <h2>Enunciado</h2>
+
+              </div>
+
+              <p
+                class="editor-challenge-statement"
+                id="editor-challenge-statement"
+              >
+                Cargando enunciado...
+              </p>
+
+            </article>
+
+
+            <article class="editor-challenge-card">
+
+              <div class="editor-challenge-card-header">
+
+                <span class="editor-challenge-icon">
+                  📋
+                </span>
+
+                <h2>Instrucciones</h2>
+
+              </div>
+
+              <ol
+                class="editor-challenge-instructions"
+                id="editor-challenge-instructions"
+              >
+
+                <li>
+                  Cargando instrucciones...
+                </li>
+
+              </ol>
+
+            </article>
+
+          </section>
+
+
+          <section class="editor-workspace-layout">
+
+            <section class="editor-panel editor-blockly-panel">
+
+              <div class="editor-panel-header">
+
+                <div class="editor-panel-title">
+
+                  <span class="editor-panel-title-icon">
+                    🧩
+                  </span>
+
+                  Bloques de programación
+
+                </div>
+
+                <span class="editor-panel-description">
+                  Arrastra y conecta
+                </span>
+
+              </div>
+
+              <div
+                class="editor-blockly-container"
+                id="blockly-container"
+              >
+
+                <div
+                  id="blockly-workspace"
+                  class="editor-loading-message"
+                >
+                  Preparando el entorno de programación...
+                </div>
+
+              </div>
+
+            </section>
+
+
+            <section class="editor-panel editor-python-panel">
+
+              <div class="editor-panel-header">
+
+                <div class="editor-panel-title">
+
+                  <span class="editor-panel-title-icon">
+                    🐍
+                  </span>
+
+                  Código Python
+
+                </div>
+
+                <span class="editor-python-label">
+                  PYTHON
+                </span>
+
+              </div>
+
+              <div class="editor-code-container">
+
+                <pre
+                  class="editor-code"
+                  id="editor-python-code"
+                ><span class="editor-code-placeholder"># Tu código Python aparecerá aquí...</span></pre>
+
+              </div>
+
+            </section>
+
+          </section>
+
+
+          <section class="editor-console-panel">
+
+            <div class="editor-console-header">
+
+              <div class="editor-console-title">
+
+                <span class="editor-console-icon">
+                  ▶
+                </span>
+
+                <div>
+
+                  <strong>
+                    Consola de resultados
+                  </strong>
+
+                  <span>
+                    Aquí aparecerá el resultado de tu programa.
+                  </span>
+
+                </div>
+
+              </div>
+
+
+              <button
+                class="editor-console-clear"
+                id="editor-console-clear"
+                type="button"
+              >
+                Limpiar consola
+              </button>
+
+            </div>
+
+
+            <div
+              class="editor-console-output"
+              id="editor-console-output"
+              role="log"
+              aria-live="polite"
+              aria-label="Resultados de ejecución de Python"
+            >
+
+              <div class="editor-console-empty">
+                <span>🐍</span>
+                <p>
+                  Construye tu programa y presiona
+                  <strong>Ejecutar programa</strong>.
+                </p>
+              </div>
+
+            </div>
+
+          </section>
+
+
+          <div
+            class="editor-status"
+            id="editor-status"
+            data-state="ready"
+          >
+
+            <span class="editor-status-dot"></span>
+
+            <span id="editor-status-message">
+              Preparando el entorno de programación...
+            </span>
+
+          </div>
+
+
+          <div class="editor-bottom-actions">
+
+            <button
+              class="btn btn-secondary"
+              id="editor-return"
+              type="button"
+            >
+              ← Regresar al reto
+            </button>
+
+            <button
+              class="btn btn-primary"
+              id="editor-finish"
+              type="button"
+              disabled
+              title="Preparando el motor Python..."
+            >
+              ▶ Ejecutar programa
+            </button>
+
+          </div>
+
+        </main>
+
+        ${academy.renderFooter()}
+
+      </div>
+
+    `;
+
+
+    if (!this.isCurrentSession(sessionId)) return;
+
+    this.renderChallengeInformation();
+
+    this.bindNavigation(sessionId);
+
+    this.prepareConsole(sessionId);
+
+    this.checkRuntimeAvailability();
+
+    this.loadBlockly(sessionId);
+
+  },
+
+
+  /* ========================================================
+     CATEGORÍAS BLOCKLY
+     ======================================================== */
+
+  getAvailableCategories: function (topicId) {
+
+    const id = Number(topicId);
+
+    const categories = [];
+
+    categories.push("inicio");
+
+    if (id >= 2) categories.push("datos");
+
+    if (id >= 4) categories.push("variables");
+
+    if (id >= 5) categories.push("matematicas");
+
+    if (id >= 8) categories.push("decisiones");
+
+    if (id >= 13) categories.push("repeticiones");
+
+    if (id >= 17) categories.push("texto");
+
+    if (id >= 18) categories.push("listas");
+
+    if (id >= 23) categories.push("funciones");
+
+    /* Tema 27: Diccionarios. */
+    if (id >= 27) categories.push("diccionarios");
+
+    /* Temas 28, 29 y 30: Integración. */
+    if (id >= 28) categories.push("integracion");
+
+    return categories;
+
+  },
+
+
+  /* ========================================================
+     CONSTRUIR CAJA DE HERRAMIENTAS
+     ======================================================== */
+
+  buildToolbox: function (topicId) {
+
+    const available =
+      this.getAvailableCategories(topicId);
+
+    const toolbox = document.createElement("xml");
+
+
+    /* ======================================================
+       INICIO
+       ====================================================== */
+
+    if (available.includes("inicio")) {
+
+      toolbox.innerHTML += `
+
+        <category
+          name="Inicio"
+          categorystyle="text_category"
+        >
+
+          <block type="text_print">
+
+            <value name="TEXT">
+
+              <shadow type="text">
+
+                <field name="TEXT">Hola, Python</field>
+
+              </shadow>
+
+            </value>
+
+          </block>
+
+        </category>
+
+      `;
+
+    }
+
+
+    /* ======================================================
+       DATOS
+       ====================================================== */
+
+    if (available.includes("datos")) {
+
+      toolbox.innerHTML += `
+
+        <category
+          name="Datos"
+          categorystyle="text_category"
+        >
+
+          <block type="text"></block>
+
+          <block type="math_number"></block>
+
+          <label text="Entrada de datos"></label>
+
+          <block type="academia_input"></block>
+
+          <block type="academia_input_int"></block>
+
+          <block type="academia_input_float"></block>
+
+        </category>
+
+      `;
+
+    }
+
+
+    /* ======================================================
+       VARIABLES
+       ====================================================== */
+
+    if (available.includes("variables")) {
+
+      toolbox.innerHTML += `
+
+        <category
+          name="Variables"
+          custom="VARIABLE"
+          categorystyle="variable_category"
+        ></category>
+
+      `;
+
+    }
+
+
+    /* ======================================================
+       MATEMÁTICAS
+       ====================================================== */
+
+    if (available.includes("matematicas")) {
+
+      toolbox.innerHTML += `
+
+        <category
+          name="Matemáticas"
+          categorystyle="math_category"
+        >
+
+          <block type="math_number"></block>
+
+          <block type="math_arithmetic"></block>
+
+          <block type="math_single"></block>
+
+          <block type="math_round"></block>
+
+          <block type="math_modulo"></block>
+
+          <block type="math_random_int"></block>
+
+        </category>
+
+      `;
+
+    }
+
+
+    /* ======================================================
+       DECISIONES
+       ====================================================== */
+
+    if (available.includes("decisiones")) {
+
+      toolbox.innerHTML += `
+
+        <category
+          name="Decisiones"
+          categorystyle="logic_category"
+        >
+
+          <block type="controls_if"></block>
+
+          <block type="logic_compare"></block>
+
+          <block type="logic_operation"></block>
+
+          <block type="logic_boolean"></block>
+
+          <block type="logic_negate"></block>
+
+        </category>
+
+      `;
+
+    }
+
+
+    /* ======================================================
+       REPETICIONES
+       ====================================================== */
+
+    if (available.includes("repeticiones")) {
+
+      toolbox.innerHTML += `
+
+        <category
+          name="Repeticiones"
+          categorystyle="loop_category"
+        >
+
+          <block type="controls_repeat_ext">
+
+            <value name="TIMES">
+
+              <shadow type="math_number">
+
+                <field name="NUM">5</field>
+
+              </shadow>
+
+            </value>
+
+          </block>
+
+          <block type="controls_for"></block>
+
+          <block type="controls_forEach"></block>
+
+          <block type="controls_whileUntil"></block>
+
+          <block type="controls_flow_statements"></block>
+
+        </category>
+
+      `;
+
+    }
+
+
+    /* ======================================================
+       TEXTO
+       ====================================================== */
+
+    if (available.includes("texto")) {
+
+      toolbox.innerHTML += `
+
+        <category
+          name="Texto"
+          categorystyle="text_category"
+        >
+
+          <block type="text"></block>
+
+          <block type="text_join"></block>
+
+          <block type="text_length"></block>
+
+          <block type="text_isEmpty"></block>
+
+        </category>
+
+      `;
+
+    }
+
+
+    /* ======================================================
+       LISTAS
+       ====================================================== */
+
+    if (available.includes("listas")) {
+
+      toolbox.innerHTML += `
+
+        <category
+          name="Listas"
+          categorystyle="list_category"
+        >
+
+          <block type="lists_create_with"></block>
+
+          <block type="lists_repeat"></block>
+
+          <block type="lists_length"></block>
+
+          <block type="lists_isEmpty"></block>
+
+          <block type="lists_indexOf"></block>
+
+          <block type="lists_getIndex"></block>
+
+          <block type="lists_setIndex"></block>
+
+        </category>
+
+      `;
+
+    }
+
+
+    /* ======================================================
+       FUNCIONES
+       ====================================================== */
+
+    if (available.includes("funciones")) {
+
+      toolbox.innerHTML += `
+
+        <category
+          name="Funciones"
+          custom="PROCEDURE"
+          categorystyle="procedure_category"
+        ></category>
+
+      `;
+
+    }
+
+
+    /* ======================================================
+       DICCIONARIOS
+       ====================================================== */
+
+    if (available.includes("diccionarios")) {
+
+      toolbox.innerHTML += `
+
+        <category
+          name="Diccionarios"
+          categorystyle="list_category"
+        >
+
+          <block type="academia_dict_create"></block>
+
+          <block type="academia_dict_get"></block>
+
+          <block type="academia_dict_set"></block>
+
+          <block type="academia_dict_remove"></block>
+
+          <block type="academia_dict_length"></block>
+
+          <block type="academia_dict_contains"></block>
+
+          <block type="academia_dict_keys"></block>
+
+        </category>
+
+      `;
+
+    }
+
+
+    /* ======================================================
+       INTEGRACIÓN
+       ====================================================== */
+
+    if (available.includes("integracion")) {
+
+      toolbox.innerHTML += `
+
+        <category
+          name="Integración"
+          categorystyle="logic_category"
+        >
+
+          <label text="Combina diferentes herramientas"></label>
+
+          <block type="text_print">
+
+            <value name="TEXT">
+
+              <shadow type="text">
+
+                <field name="TEXT">Resultado</field>
+
+              </shadow>
+
+            </value>
+
+          </block>
+
+          <block type="math_arithmetic"></block>
+
+          <block type="controls_if"></block>
+
+          <block type="controls_repeat_ext">
+
+            <value name="TIMES">
+
+              <shadow type="math_number">
+
+                <field name="NUM">3</field>
+
+              </shadow>
+
+            </value>
+
+          </block>
+
+          <block type="controls_forEach"></block>
+
+          <block type="lists_create_with"></block>
+
+          <block type="academia_dict_create"></block>
+
+          <block type="academia_dict_get"></block>
+
+          <block type="academia_dict_set"></block>
+
+          <block type="academia_dict_keys"></block>
+
+          <block type="procedures_defnoreturn"></block>
+
+          <block type="procedures_defreturn"></block>
+
+        </category>
+
+      `;
+
+    }
+
+
+    return toolbox;
+
+  },
+
+
+  /* ========================================================
+     COMPROBAR BIBLIOTECAS Y BLOQUES
+     ======================================================== */
+
+  checkLibraries: function () {
+
+    const BlocklyLibrary = window.Blockly;
+
+    const PythonLibrary = window.python;
+
+    if (!BlocklyLibrary) {
+
+      throw new Error(
+        "No se encontró la biblioteca principal Blockly."
+      );
+
+    }
+
+    if (
+      !PythonLibrary ||
+      !PythonLibrary.pythonGenerator
+    ) {
+
+      throw new Error(
+        "No se encontró el generador Python."
+      );
+
+    }
+
+    const generator =
+      PythonLibrary.pythonGenerator;
+
+    if (
+      typeof generator.workspaceToCode !==
+      "function"
+    ) {
+
+      throw new Error(
+        "El generador Python no dispone de workspaceToCode."
+      );
+
+    }
+
+    if (
+      !generator.forBlock ||
+      typeof generator.forBlock !== "object"
+    ) {
+
+      throw new Error(
+        "El generador Python no dispone de un registro de bloques compatible."
+      );
+
+    }
+
+    if (
+      typeof BlocklyLibrary.inject !== "function"
+    ) {
+
+      throw new Error(
+        "Blockly no dispone de la función inject."
+      );
+
+    }
+
+    if (
+      typeof BlocklyLibrary.svgResize !== "function"
+    ) {
+
+      throw new Error(
+        "Blockly no dispone de la función svgResize."
+      );
+
+    }
+
+    if (
+      !BlocklyLibrary.Blocks ||
+      typeof BlocklyLibrary.Blocks !== "object"
+    ) {
+
+      throw new Error(
+        "Blockly no dispone del registro de bloques."
+      );
+
+    }
+
+
+    /* ======================================================
+       COMPROBAR BLOQUES PERSONALIZADOS
+       ====================================================== */
+
+    const customBlocks =
+      window.ACADEMIA.BLOCKS;
+
+    if (
+      !customBlocks ||
+      customBlocks.initialized !== true
+    ) {
+
+      throw new Error(
+        "Los bloques personalizados de Academia Python no están inicializados."
+      );
+
+    }
+
+    const requiredCustomBlocks = [
+
+      "academia_input",
+      "academia_input_int",
+      "academia_input_float",
+
+      "academia_dict_create",
+      "academia_dict_get",
+      "academia_dict_set",
+      "academia_dict_remove",
+      "academia_dict_length",
+      "academia_dict_contains",
+      "academia_dict_keys"
+
+    ];
+
+    for (const blockType of requiredCustomBlocks) {
+
+      if (!BlocklyLibrary.Blocks[blockType]) {
+
+        throw new Error(
+          "No se encuentra registrado el bloque personalizado: " +
+          blockType
+        );
+
+      }
+
+      if (
+        typeof generator.forBlock[blockType] !==
+        "function"
+      ) {
+
+        throw new Error(
+          "No se encuentra registrado el generador Python del bloque personalizado: " +
+          blockType
+        );
+
+      }
+
+    }
+
+
+    /* ======================================================
+       COMPROBAR BLOQUES ESTÁNDAR DE BLOCKLY
+       ====================================================== */
+
+    const requiredStandardBlocks = [
+
+      /* Inicio y datos. */
+      "text_print",
+      "text",
+      "math_number",
+
+      /* Matemáticas. */
+      "math_arithmetic",
+      "math_single",
+      "math_round",
+      "math_modulo",
+      "math_random_int",
+
+      /* Decisiones. */
+      "controls_if",
+      "logic_compare",
+      "logic_operation",
+      "logic_boolean",
+      "logic_negate",
+
+      /* Repeticiones. */
+      "controls_repeat_ext",
+      "controls_for",
+      "controls_forEach",
+      "controls_whileUntil",
+      "controls_flow_statements",
+
+      /* Texto. */
+      "text_join",
+      "text_length",
+      "text_isEmpty",
+
+      /* Listas. */
+      "lists_create_with",
+      "lists_repeat",
+      "lists_length",
+      "lists_isEmpty",
+      "lists_indexOf",
+      "lists_getIndex",
+      "lists_setIndex",
+
+      /* Funciones y procedimientos. */
+      "procedures_defnoreturn",
+      "procedures_defreturn",
+      "procedures_callnoreturn",
+      "procedures_callreturn"
+
+    ];
+
+
+    for (const blockType of requiredStandardBlocks) {
+
+      if (!BlocklyLibrary.Blocks[blockType]) {
+
+        throw new Error(
+          "Falta un bloque estándar de Blockly: " +
+          blockType
+        );
+
+      }
+
+      if (
+        typeof generator.forBlock[blockType] !==
+        "function"
+      ) {
+
+        throw new Error(
+          "Falta el generador Python del bloque estándar: " +
+          blockType
+        );
+
+      }
+
+    }
+
+
+    /* ======================================================
+       COMPROBAR EXTENSIONES DE CATEGORÍAS DINÁMICAS
+       ====================================================== */
+
+    if (
+      typeof BlocklyLibrary.VariablesDynamic !== "function" &&
+      typeof BlocklyLibrary.Variables !== "object"
+    ) {
+
+      throw new Error(
+        "Blockly no dispone de las herramientas necesarias para administrar variables."
+      );
+
+    }
+
+    if (
+      typeof BlocklyLibrary.Procedures !== "object"
+    ) {
+
+      throw new Error(
+        "Blockly no dispone de las herramientas necesarias para administrar funciones."
+      );
+
+    }
+
+
+    return true;
+
+  },
+
+
+  /* ========================================================
+     CARGAR BLOCKLY
+     ======================================================== */
+
+  loadBlockly: function (sessionId) {
+
+    const container = document.getElementById(
+      "blockly-workspace"
+    );
+
+    if (!container) return;
+
+    if (sessionId !== this.sessionId) return;
+
+    try {
+
+      this.updateStatus(
+        "Comprobando las bibliotecas de programación..."
+      );
+
+      this.checkLibraries();
+
+      const BlocklyLibrary = window.Blockly;
+
+      const toolbox = this.buildToolbox(
+        this.currentTopicId
+      );
+
+      if (!toolbox || !toolbox.children.length) {
+
+        throw new Error(
+          "No fue posible preparar las categorías de programación."
+        );
+
+      }
+
+      container.innerHTML = "";
+
+      container.classList.remove(
+        "editor-loading-message"
+      );
+
+      const options = {
+
+        toolbox: toolbox,
+
+        grid: {
+
+          spacing: 20,
+
+          length: 3,
+
+          colour: "#dbe3ee",
+
+          snap: true
+
+        },
+
+        zoom: {
+
+          controls: true,
+
+          wheel: true,
+
+          startScale: 0.9,
+
+          maxScale: 1.5,
+
+          minScale: 0.5,
+
+          scaleSpeed: 1.1
+
+        },
+
+        trashcan: true,
+
+        sounds: false,
+
+        move: {
+
+          scrollbars: true,
+
+          drag: true,
+
+          wheel: true
+
+        }
+
+      };
+
+      if (
+        BlocklyLibrary.Themes &&
+        BlocklyLibrary.Themes.Classic
+      ) {
+
+        options.theme =
+          BlocklyLibrary.Themes.Classic;
+
+      }
+
+      const workspace = BlocklyLibrary.inject(
+        container,
+        options
+      );
+
+      if (!workspace) {
+
+        throw new Error(
+          "Blockly no pudo crear el espacio de trabajo."
+        );
+
+      }
+
+      if (sessionId !== this.sessionId) {
+
+        workspace.dispose();
+
+        return;
+
+      }
+
+      this.workspace = workspace;
+
+      this.bindEditorActions(sessionId);
+
+      workspace.addChangeListener(() => {
+
+        if (sessionId !== this.sessionId) return;
+
+        if (this.workspace !== workspace) return;
+
+        this.updatePythonCode();
+
+      });
+
+      this.updatePythonCode();
+
+      this.resizeHandler = () => {
+
+        if (sessionId !== this.sessionId) return;
+
+        if (this.workspace === workspace) {
+
+          BlocklyLibrary.svgResize(workspace);
+
+        }
+
+      };
+
+      window.addEventListener(
+        "resize",
+        this.resizeHandler
+      );
+
+      requestAnimationFrame(() => {
+
+        if (sessionId !== this.sessionId) return;
+
+        if (this.workspace === workspace) {
+
+          BlocklyLibrary.svgResize(workspace);
+
+          workspace.scrollCenter();
+
+        }
+
+      });
+
+      const categoryNames = {
+
+        inicio: "Inicio",
+        datos: "Datos",
+        variables: "Variables",
+        matematicas: "Matemáticas",
+        decisiones: "Decisiones",
+        repeticiones: "Repeticiones",
+        texto: "Texto",
+        listas: "Listas",
+        funciones: "Funciones",
+        diccionarios: "Diccionarios",
+        integracion: "Integración"
+
+      };
+
+      const activeCategories =
+        this.getAvailableCategories(
+          this.currentTopicId
+        ).map(name => categoryNames[name]);
+
+      this.updateStatus(
+        "Editor listo. Herramientas disponibles: " +
+        activeCategories.join(", ") + "."
+      );
+
+    } catch (error) {
+
+      if (sessionId !== this.sessionId) return;
+
+      console.error(
+        "ERROR AL INICIALIZAR BLOCKLY:",
+        error
+      );
+
+      this.showError(
+        error.message ||
+        "Error desconocido al inicializar Blockly."
+      );
+
+    }
+
+  },
+
+
+  /* ========================================================
+     ACTUALIZAR CÓDIGO PYTHON
+     ======================================================== */
+
+  updatePythonCode: function () {
+
+    const workspace = this.workspace;
+
+    if (!workspace) return;
+
+    const codeElement = document.getElementById(
+      "editor-python-code"
+    );
+
+    if (!codeElement) return;
+
+    try {
+
+      const generator =
+        window.python.pythonGenerator;
+
+      const pythonCode =
+        generator.workspaceToCode(workspace);
+
+      if (this.workspace !== workspace) return;
+
+      if (!pythonCode.trim()) {
+
+        codeElement.innerHTML =
+          '<span class="editor-code-placeholder"># Tu código Python aparecerá aquí...</span>';
+
+      } else {
+
+        codeElement.textContent = pythonCode;
+
+      }
+
+      this.updateStatus(
+        "Código Python actualizado automáticamente."
+      );
+
+    } catch (error) {
+
+      console.error(
+        "ERROR AL GENERAR PYTHON:",
+        error
+      );
+
+      codeElement.textContent =
+        "# Error al generar el código Python.";
+
+      this.updateStatus(
+        "Error al traducir los bloques: " +
+        error.message
+      );
+
+    }
+
+  },
+
+
+  /* ========================================================
+     PREPARAR CONSOLA Y CONECTAR INPUT()
+     ======================================================== */
+
+  prepareConsole: function (sessionId) {
+
+    const runtime =
+      window.ACADEMIA.PYTHON_RUNTIME;
+
+    if (
+      !runtime ||
+      typeof runtime.setOutputHandler !== "function" ||
+      typeof runtime.setInputHandler !== "function"
+    ) {
+
+      this.appendConsoleMessage(
+        "No se encontró el administrador de ejecución Python interactivo.",
+        "error"
+      );
+
+      return;
+
+    }
+
+    runtime.setOutputHandler((message, type) => {
+
+      if (!this.isCurrentSession(sessionId)) return;
+
+      this.appendConsoleMessage(
+        message,
+        type
+      );
+
+    });
+
+
+    runtime.setInputHandler((promptText, respond) => {
+
+      if (!this.isCurrentSession(sessionId)) {
+
+        return function () {};
+
+      }
+
+      return this.requestInput(
+        promptText,
+        respond,
+        sessionId
+      );
+
+    });
+
+  },
+
+
+  /* ========================================================
+     SOLICITAR RESPUESTA AL ESTUDIANTE
+     ======================================================== */
+
+  requestInput: function (
+    promptText,
+    respond,
+    sessionId
+  ) {
+
+    const currentSession =
+      sessionId ?? this.sessionId;
+
+    const currentExecution =
+      this.executionId;
+
+    if (
+      !this.isCurrentExecution(
+        currentSession,
+        currentExecution
+      )
+    ) {
+
+      throw new Error(
+        "La ejecución ya no está disponible para recibir datos."
+      );
+
+    }
+
+    if (typeof respond !== "function") {
+
+      throw new Error(
+        "No se recibió el mecanismo para enviar la respuesta a Python."
+      );
+
+    }
+
+    const output = document.getElementById(
+      "editor-console-output"
+    );
+
+    if (!output || !output.isConnected) {
+
+      throw new Error(
+        "No se encuentra disponible la consola de entrada."
+      );
+
+    }
+
+    if (this.pendingInputElement) {
+
+      throw new Error(
+        "Ya existe una solicitud de entrada pendiente."
+      );
+
+    }
+
+
+    if (promptText) {
+
+      this.appendConsoleMessage(
+        promptText,
+        "prompt"
+      );
+
+    }
+
+
+    const form = document.createElement("form");
+
+    form.className = "editor-console-input";
+
+    form.setAttribute(
+      "aria-label",
+      "Entrada de datos para Python"
+    );
+
+
+    const label = document.createElement("label");
+
+    label.className = "editor-console-input-label";
+
+    const labelText = document.createElement("span");
+
+    labelText.textContent = "Tu respuesta:";
+
+
+    const input = document.createElement("input");
+
+    input.type = "text";
+
+    input.autocomplete = "off";
+
+    input.spellcheck = false;
+
+    input.className = "editor-console-input-field";
+
+    input.setAttribute(
+      "aria-label",
+      "Escribe tu respuesta para Python"
+    );
+
+    input.setAttribute(
+      "enterkeyhint",
+      "send"
+    );
+
+    input.required = false;
+
+
+    const button = document.createElement("button");
+
+    button.type = "submit";
+
+    button.textContent = "Enviar";
+
+    button.className = "editor-console-input-submit";
+
+
+    label.appendChild(labelText);
+    label.appendChild(input);
+
+    form.appendChild(label);
+    form.appendChild(button);
+
+
+    let answered = false;
+    let submitting = false;
+    let cleaned = false;
+
+
+    const cleanup = () => {
+
+      if (cleaned) return;
+
+      cleaned = true;
+
+      form.removeEventListener(
+        "submit",
+        submitHandler
+      );
+
+      form.remove();
+
+      if (this.pendingInputElement === form) {
+
+        this.pendingInputElement = null;
+
+      }
+
+      if (this.pendingInputCancel === cancelInput) {
+
+        this.pendingInputCancel = null;
+
+      }
+
+    };
+
+
+    const cancelInput = () => {
+
+      if (answered) return;
+
+      answered = true;
+
+      input.disabled = true;
+      button.disabled = true;
+
+      cleanup();
+
+    };
+
+
+    const submitHandler = async (event) => {
+
+      event.preventDefault();
+
+      if (
+        answered ||
+        submitting ||
+        !this.isCurrentExecution(
+          currentSession,
+          currentExecution
+        )
+      ) {
+
+        return;
+
+      }
+
+      submitting = true;
+
+      const value = input.value;
+
+      input.disabled = true;
+      button.disabled = true;
+
+      this.updateStatus(
+        "Enviando respuesta al programa..."
+      );
+
+      try {
+
+        const response = await respond(value);
+
+        if (
+          answered ||
+          !this.isCurrentExecution(
+            currentSession,
+            currentExecution
+          )
+        ) {
+
+          return;
+
+        }
+
+        if (response === true) {
+          throw new Error("El motor Python no aceptó la respuesta.");
+
+        }
+
+        answered = true;
+
+        cleanup();
+
+        this.appendConsoleMessage(
+          "> " + value,
+          "input"
+        );
+
+        this.updateStatus(
+          "Respuesta enviada. Continuando el programa..."
+        );
+
+      } catch (error) {
+
+        if (
+          answered ||
+          !this.isCurrentExecution(
+            currentSession,
+            currentExecution
+          )
+        ) {
+
+          return;
+
+        }
+
+        console.error(
+          "ERROR AL ENVIAR INPUT():",
+          error
+        );
+
+        answered = true;
+
+        cleanup();
+
+        this.appendConsoleMessage(
+          error.message ||
+          "No fue posible enviar la respuesta al programa.",
+          "error"
+        );
+
+        this.updateStatus(
+          "No se pudo enviar la respuesta. Se interrumpirá el programa."
+        );
+
+        const runtime =
+          window.ACADEMIA.PYTHON_RUNTIME;
+
+        if (
+          runtime &&
+          typeof runtime.stop === "function"
+        ) {
+
+          try {
+
+            runtime.stop();
+
+          } catch (stopError) {
+
+            console.error(
+              "ERROR AL DETENER EL RUNTIME:",
+              stopError
+            );
+
+          }
+
+        }
+
+      }
+
+    };
+
+
+    form.addEventListener(
+      "submit",
+      submitHandler
+    );
+
+
+    this.pendingInputElement = form;
+    this.pendingInputCancel = cancelInput;
+
+    output.appendChild(form);
+
+    output.scrollTop = output.scrollHeight;
+
+    this.setExecutionState(
+      "waiting",
+      "El programa está esperando tu respuesta."
+    );
+
+    input.focus();
+
+
+    return cancelInput;
+
+  },
+
+
+  /* ========================================================
+     COMPROBAR MOTOR PYTHON
+     ======================================================== */
+
+  checkRuntimeAvailability: function () {
+
+    const button = document.getElementById(
+      "editor-finish"
+    );
+
+    const runtime =
+      window.ACADEMIA.PYTHON_RUNTIME;
+
+    const runtimeAvailable = !!(
+      runtime &&
+      typeof runtime.run === "function" &&
+      typeof runtime.stop === "function" &&
+      typeof runtime.dispose === "function" &&
+      typeof runtime.setOutputHandler === "function" &&
+      typeof runtime.setInputHandler === "function"
+    );
+
+    if (!runtimeAvailable) {
+
+      if (button) {
+        button.disabled = true;
+      }
+
+      this.updateStatus(
+        "El motor Python interactivo no está disponible."
+      );
+
+      this.appendConsoleMessage(
+        "No se encontró el runtime necesario para ejecutar programas con entrada interactiva.",
+        "error"
+      );
+
+      return false;
+
+    }
+
+    if (button) {
+
+      button.disabled = false;
+
+      button.title =
+        "Ejecutar el programa Python";
+
+    }
+
+    this.updateStatus(
+      "Editor listo. Motor Python aislado disponible."
+    );
+
+    return true;
+
+  },
+
+
+  /* ========================================================
+     AGREGAR MENSAJE A LA CONSOLA
+     ======================================================== */
+
+  appendConsoleMessage: function (message, type) {
+
+    const output = document.getElementById(
+      "editor-console-output"
+    );
+
+    if (!output || !output.isConnected) return;
+
+    const emptyMessage =
+      output.querySelector(
+        ".editor-console-empty"
+      );
+
+    if (emptyMessage) {
+      emptyMessage.remove();
+    }
+
+    const line = document.createElement("div");
+
+    line.className =
+      "editor-console-line editor-console-" +
+      (type || "stdout");
+
+    line.textContent = String(message ?? "");
+
+    output.appendChild(line);
+
+    output.scrollTop = output.scrollHeight;
+
+  },
+
+
+  /* ========================================================
+     LIMPIAR CONSOLA
+     ======================================================== */
+
+  clearConsole: function () {
+
+    const output = document.getElementById(
+      "editor-console-output"
+    );
+
+    if (!output) return;
+
+    if (
+      this.pendingInputElement &&
+      this.pendingInputElement.isConnected
+    ) {
+
+      this.appendConsoleMessage(
+        "Responde la pregunta pendiente antes de limpiar la consola.",
+        "warning"
+      );
+
+      return;
+
+    }
+
+    output.innerHTML = `
+
+      <div class="editor-console-empty">
+
+        <span>🐍</span>
+
+        <p>
+          Consola limpia. Ejecuta tu programa para ver los resultados.
+        </p>
+
+      </div>
+
+    `;
+
+    this.updateStatus(
+      "Consola limpia."
+    );
+
+  },
+
+
+  /* ========================================================
+     CAMBIAR ESTADO DE EJECUCIÓN
+     ======================================================== */
+
+  setExecutionState: function (state, message) {
+
+    const status = document.getElementById(
+      "editor-status"
+    );
+
+    const button = document.getElementById(
+      "editor-finish"
+    );
+
+    if (status) {
+      status.dataset.state = state || "ready";
+    }
+
+    const isActive =
+      state === "running" ||
+      state === "waiting";
+
+    if (button) {
+
+      const runtime =
+        window.ACADEMIA.PYTHON_RUNTIME;
+
+      const runtimeAvailable =
+        runtime &&
+        typeof runtime.run === "function" &&
+        typeof runtime.stop === "function";
+
+      button.disabled =
+        !isActive && !runtimeAvailable;
+
+      button.textContent = isActive
+        ? "■ Detener programa"
+        : "▶ Ejecutar programa";
+
+      button.title = isActive
+        ? "Interrumpir la ejecución de Python"
+        : "Ejecutar el programa Python";
+
+    }
+
+    if (message) {
+      this.updateStatus(message);
+    }
+
+  },
+
+
+  /* ========================================================
+     EJECUTAR PROGRAMA PYTHON
+     ======================================================== */
+
+  runProgram: async function () {
+
+    if (this.isExecuting) return;
+
+    if (!this.workspace) {
+
+      this.updateStatus(
+        "El editor todavía no está disponible."
+      );
+
+      return;
+
+    }
+
+    const runtime =
+      window.ACADEMIA.PYTHON_RUNTIME;
+
+    if (
+      !runtime ||
+      typeof runtime.run !== "function" ||
+      typeof runtime.stop !== "function"
+    ) {
+
+      this.updateStatus(
+        "El motor Python no está disponible."
+      );
+
+      return;
+
+    }
+
+
+    const sessionId = this.sessionId;
+    const executionId = ++this.executionId;
+
+
+    const codeElement = document.getElementById(
+      "editor-python-code"
+    );
+
+    const hasPlaceholder =
+      codeElement &&
+      codeElement.querySelector(
+        ".editor-code-placeholder"
+      );
+
+    const code = hasPlaceholder
+      ? ""
+      : codeElement
+        ? codeElement.textContent.trim()
+        : "";
+
+    if (!code) {
+
+      this.appendConsoleMessage(
+        "Tu programa está vacío. Agrega bloques antes de ejecutarlo.",
+        "warning"
+      );
+
+      this.updateStatus(
+        "Agrega instrucciones antes de ejecutar."
+      );
+
+      return;
+
+    }
+
+
+    this.isExecuting = true;
+
+    if (this.pendingInputCancel) {
+
+      this.pendingInputCancel();
+
+    }
+
+    this.pendingInputElement = null;
+    this.pendingInputCancel = null;
+
+    this.clearConsole();
+
+    this.setExecutionState(
+      "running",
+      "Preparando el entorno Python aislado..."
+    );
+
+    this.appendConsoleMessage(
+      "Iniciando programa...",
+      "system"
+    );
+
+
+    try {
+
+      const result = await runtime.run(code);
+
+      if (
+        !this.isCurrentSession(sessionId) ||
+        executionId !== this.executionId
+      ) {
+
+        return;
+
+      }
+
+
+      if (result && result.stopped) {
+
+        this.setExecutionState(
+          "stopped",
+          "Programa detenido. Puedes ejecutar otro programa."
+        );
+
+      } else if (result && result.success) {
+
+        this.setExecutionState(
+          "success",
+          "Programa ejecutado correctamente."
+        );
+
+      } else {
+
+        const message =
+          result && result.message
+            ? result.message
+            : "El programa terminó con errores.";
+
+        this.setExecutionState(
+          "error",
+          message
+        );
+
+      }
+
+    } catch (error) {
+
+      if (
+        !this.isCurrentSession(sessionId) ||
+        executionId !== this.executionId
+      ) {
+
+        return;
+
+      }
+
+      console.error(
+        "ERROR AL EJECUTAR EL PROGRAMA:",
+        error
+      );
+
+      this.appendConsoleMessage(
+        error.message || String(error),
+        "error"
+      );
+
+      this.setExecutionState(
+        "error",
+        "No fue posible ejecutar el programa."
+      );
+
+    } finally {
+
+      if (
+        this.isCurrentSession(sessionId) &&
+        executionId === this.executionId
+      ) {
+
+        this.isExecuting = false;
+
+        if (this.pendingInputCancel) {
+
+          this.pendingInputCancel();
+
+        }
+
+        this.pendingInputElement = null;
+        this.pendingInputCancel = null;
+
+        this.setExecutionState(
+          this.getFinalState(),
+          this.getFinalMessage()
+        );
+
+      }
+
+    }
+
+  },
+
+
+  /* ========================================================
+     ESTADO FINAL DE EJECUCIÓN
+     ======================================================== */
+
+  getFinalState: function () {
+
+    const status = document.getElementById(
+      "editor-status"
+    );
+
+    if (!status) return "ready";
+
+    const currentState =
+      status.dataset.state;
+
+    if (
+      currentState === "success" ||
+      currentState === "stopped" ||
+      currentState === "error"
+    ) {
+
+      return currentState;
+
+    }
+
+    return "ready";
+
+  },
+
+
+  getFinalMessage: function () {
+
+    const statusMessage = document.getElementById(
+      "editor-status-message"
+    );
+
+    return statusMessage
+      ? statusMessage.textContent
+      : "Editor listo.";
+
+  },
+
+
+  /* ========================================================
+     DETENER PROGRAMA
+     ======================================================== */
+
+  stopProgram: function () {
+
+    if (!this.isExecuting) return;
+
+    const runtime =
+      window.ACADEMIA.PYTHON_RUNTIME;
+
+    if (!runtime) return;
+
+    if (this.pendingInputCancel) {
+
+      this.pendingInputCancel();
+
+    }
+
+    this.pendingInputElement = null;
+    this.pendingInputCancel = null;
+
+    this.updateStatus(
+      "Interrumpiendo programa Python..."
+    );
+
+    this.setExecutionState(
+      "running",
+      "Interrumpiendo programa Python..."
+    );
+
+    try {
+
+      const stopped = runtime.stop();
+
+      if (!stopped) {
+
+        this.updateStatus(
+          "Se está finalizando la ejecución..."
+        );
+
+      }
+
+    } catch (error) {
+
+      console.error(
+        "ERROR AL DETENER EL PROGRAMA:",
+        error
+      );
+
+      this.updateStatus(
+        "Se produjo un problema al detener el programa."
+      );
+
+    }
+
+  },
+
+
+  /* ========================================================
+     NAVEGACIÓN
+     ======================================================== */
+
+  bindNavigation: function (sessionId) {
+
+    const returnButton = document.getElementById(
+      "editor-return"
+    );
+
+    const backButton = document.getElementById(
+      "editor-back-challenge"
+    );
+
+    const returnToChallenge = () => {
+
+      if (sessionId !== this.sessionId) return;
+
+      if (this.isExecuting) {
+
+        const confirmed = window.confirm(
+          "Hay un programa en ejecución. ¿Deseas detenerlo y salir del editor?"
+        );
+
+        if (!confirmed) return;
+
+      }
+
+      const topicId = this.currentTopicId;
+      const levelId = this.currentLevelId;
+      const challengeId = this.currentChallengeId;
+
+      this.dispose();
+
+      const appController = window.ACADEMIA.APP;
+
+      if (
+        appController &&
+        typeof appController.openChallenge === "function"
+      ) {
+
+        appController.openChallenge(
+          topicId,
+          levelId,
+          challengeId
+        );
+
+      } else {
+
+        console.error(
+          "No se encontró la función para regresar a la presentación del reto."
+        );
+
+      }
+
+    };
+
+
+    if (returnButton) {
+
+      returnButton.addEventListener(
+        "click",
+        returnToChallenge
+      );
+
+    }
+
+    if (backButton) {
+
+      backButton.addEventListener(
+        "click",
+        returnToChallenge
+      );
+
+    }
+
+
+    const finishButton = document.getElementById(
+      "editor-finish"
+    );
+
+    if (finishButton) {
+
+      finishButton.addEventListener(
+        "click",
+        () => {
+
+          if (sessionId !== this.sessionId) return;
+
+          if (this.isExecuting) {
+
+            this.stopProgram();
+
+          } else {
+
+            this.runProgram();
+
+          }
+
+        }
+      );
+
+    }
+
+
+    const consoleClear = document.getElementById(
+      "editor-console-clear"
+    );
+
+    if (consoleClear) {
+
+      consoleClear.addEventListener(
+        "click",
+        () => {
+
+          if (sessionId !== this.sessionId) return;
+
+          this.clearConsole();
+
+        }
+      );
+
+    }
+
+  },
+
+
+  /* ========================================================
+     CONTROLES DEL EDITOR
+     ======================================================== */
+
+  bindEditorActions: function (sessionId) {
+
+    const undo = document.getElementById(
+      "editor-undo"
+    );
+
+    const redo = document.getElementById(
+      "editor-redo"
+    );
+
+    const center = document.getElementById(
+      "editor-center"
+    );
+
+    const clear = document.getElementById(
+      "editor-clear"
+    );
+
+
+    if (undo) {
+
+      undo.addEventListener("click", () => {
+
+        if (sessionId !== this.sessionId) return;
+
+        if (this.workspace) {
+          this.workspace.undo(false);
+        }
+
+      });
+
+    }
+
+
+    if (redo) {
+
+      redo.addEventListener("click", () => {
+
+        if (sessionId !== this.sessionId) return;
+
+        if (this.workspace) {
+          this.workspace.undo(true);
+        }
+
+      });
+
+    }
+
+
+    if (center) {
+
+      center.addEventListener("click", () => {
+
+        if (sessionId !== this.sessionId) return;
+
+        if (this.workspace) {
+          this.workspace.scrollCenter();
+        }
+
+      });
+
+    }
+
+
+    if (clear) {
+
+      clear.addEventListener("click", () => {
+
+        if (sessionId !== this.sessionId) return;
+
+        if (!this.workspace) return;
+
+        const confirmed = window.confirm(
+          "¿Deseas eliminar todos los bloques del programa?"
+        );
+
+        if (confirmed) {
+
+          this.workspace.clear();
+
+          this.updateStatus(
+            "Espacio de programación limpio."
+          );
+
+        }
+
+      });
+
+    }
+
+  },
+
+
+  /* ========================================================
+     ACTUALIZAR ESTADO
+     ======================================================== */
+
+  updateStatus: function (message) {
+
+    const element = document.getElementById(
+      "editor-status-message"
+    );
+
+    if (element) {
+      element.textContent = message;
+    }
+
+  },
+
+
+  /* ========================================================
+     MOSTRAR ERROR DE BLOCKLY
+     ======================================================== */
+
+  showError: function (message) {
+
+    const container = document.getElementById(
+      "blockly-workspace"
+    );
+
+    if (container) {
+
+      container.classList.add(
+        "editor-loading-message"
+      );
+
+      container.textContent =
+        "No fue posible iniciar el editor: " + message;
+
+      container.style.padding = "25px";
+
+      container.style.color = "#b91c1c";
+
+    }
+
+    this.updateStatus(
+      "Error: " + message
+    );
+
+  },
+
+
+  /* ========================================================
+     LIBERAR ESPACIO DE TRABAJO Y EJECUCIÓN
+     ======================================================== */
+
+  dispose: function () {
+
+    /*
+     * Invalidar primero la sesión y la ejecución.
+     */
+
+    this.sessionId++;
+
+    this.executionId++;
+
+    this.isExecuting = false;
+
+
+    /*
+     * Retirar el formulario antes de destruir el runtime.
+     */
+
+    if (this.pendingInputCancel) {
+
+      this.pendingInputCancel();
+
+    } else if (this.pendingInputElement) {
+
+      this.pendingInputElement.remove();
+
+    }
+
+    this.pendingInputElement = null;
+    this.pendingInputCancel = null;
+
+
+    /*
+     * Retirar listener de redimensionamiento.
+     */
+
+    if (this.resizeHandler) {
+
+      window.removeEventListener(
+        "resize",
+        this.resizeHandler
+      );
+
+      this.resizeHandler = null;
+
+    }
+
+
+    /*
+     * Liberar Blockly.
+     */
+
+    if (this.workspace) {
+
+      try {
+
+        this.workspace.dispose();
+
+      } catch (error) {
+
+        console.warn(
+          "No fue posible liberar Blockly:",
+          error
+        );
+
+      }
+
+      this.workspace = null;
+
+    }
+
+
+    /*
+     * Detener y liberar el runtime.
+     */
+
+    const runtime =
+      window.ACADEMIA.PYTHON_RUNTIME;
+
+    if (
+      runtime &&
+      typeof runtime.dispose === "function"
+    ) {
+
+      runtime.dispose();
+
+    } else if (
+      runtime &&
+      typeof runtime.stop === "function"
+    ) {
+
+      runtime.stop();
+
+    }
+
+
+    /*
+     * Desconectar callbacks anteriores.
+     */
+
+    if (
+      runtime &&
+      typeof runtime.setOutputHandler === "function"
+    ) {
+
+      runtime.setOutputHandler(null);
+
+    }
+
+    if (
+      runtime &&
+      typeof runtime.setInputHandler === "function"
+    ) {
+
+      runtime.setInputHandler(null);
+
+    }
+
+  }
+
+};
+
+
+/* ==========================================================
+   CONECTAR EDITOR CON PRESENTACIÓN DEL RETO
+   ========================================================== */
+
+(function () {
+
+  const academy = window.ACADEMIA.ACADEMY;
+
+  if (!academy) return;
+
+  if (academy.__editorChallengeWrapperInstalled) return;
+
+  academy.__editorChallengeWrapperInstalled = true;
+
+  const originalRenderChallenge =
+    academy.renderChallenge;
+
+  if (typeof originalRenderChallenge !== "function") {
+
+    console.error(
+      "No se encontró academy.renderChallenge."
+    );
+
+    return;
+
+  }
+
+  academy.renderChallenge = function (
+    topicId,
+    levelId,
+    challengeId
+  ) {
+
+    originalRenderChallenge.call(
+      this,
+      topicId,
+      levelId,
+      challengeId
+    );
+
+    const startButton = document.getElementById(
+      "start-programming"
+    );
+
+    if (!startButton) return;
+
+    startButton.disabled = false;
+
+    startButton.removeAttribute("title");
+
+    startButton.addEventListener(
+      "click",
+      function () {
+
+        window.ACADEMIA.EDITOR.initialize(
+          topicId,
+          levelId,
+          challengeId
+        );
+
+      }
+    );
+
+  };
+
+})();
+
+
+/* ==========================================================
+   FIN DEL EDITOR
+   ========================================================== */
