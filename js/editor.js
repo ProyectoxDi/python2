@@ -1,3 +1,4 @@
+
 /* ==========================================================
    ACADEMIA PYTHON
    ETAPA D2 - EDITOR CON ENTRADA INTERACTIVA
@@ -18,6 +19,9 @@ window.ACADEMIA.EDITOR = {
 
   isExecuting: false,
   isBlocklyReady: false,
+
+  // H-02: indica si el último código Python se generó correctamente.
+  isPythonCodeValid: false,
 
   pendingInputElement: null,
   pendingInputCancel: null,
@@ -64,6 +68,29 @@ window.ACADEMIA.EDITOR = {
   },
 
 
+  /*
+   * H-01:
+   * Centraliza el contrato completo que debe cumplir
+   * el runtime para que el editor pueda utilizarlo.
+   */
+
+  isRuntimeAvailable: function () {
+
+    const runtime =
+      window.ACADEMIA.PYTHON_RUNTIME;
+
+    return !!(
+      runtime &&
+      typeof runtime.run === "function" &&
+      typeof runtime.stop === "function" &&
+      typeof runtime.dispose === "function" &&
+      typeof runtime.setOutputHandler === "function" &&
+      typeof runtime.setInputHandler === "function"
+    );
+
+  },
+
+
   updateExecutionButton: function () {
 
     const button = document.getElementById(
@@ -72,14 +99,8 @@ window.ACADEMIA.EDITOR = {
 
     if (!button) return;
 
-    const runtime =
-      window.ACADEMIA.PYTHON_RUNTIME;
-
-    const runtimeAvailable = !!(
-      runtime &&
-      typeof runtime.run === "function" &&
-      typeof runtime.stop === "function"
-    );
+    const runtimeAvailable =
+      this.isRuntimeAvailable();
 
     if (this.isExecuting) {
 
@@ -97,13 +118,14 @@ window.ACADEMIA.EDITOR = {
     button.disabled = !(
       this.isBlocklyReady &&
       this.workspace &&
+      this.isPythonCodeValid &&
       runtimeAvailable
     );
 
     button.textContent = "▶ Ejecutar programa";
 
     button.title = button.disabled
-      ? "El editor o el motor Python todavía no están disponibles."
+      ? "El editor, el código Python o el motor todavía no están disponibles."
       : "Ejecutar el programa Python";
 
   },
@@ -335,6 +357,7 @@ window.ACADEMIA.EDITOR = {
 
     this.isExecuting = false;
     this.isBlocklyReady = false;
+    this.isPythonCodeValid = false;
 
     const academy = window.ACADEMIA.ACADEMY;
     const appController = window.ACADEMIA.APP;
@@ -772,6 +795,7 @@ window.ACADEMIA.EDITOR = {
     return categories;
 
   },
+
 
   /* ========================================================
      CONSTRUIR CAJA DE HERRAMIENTAS
@@ -1378,6 +1402,7 @@ window.ACADEMIA.EDITOR = {
     try {
 
       this.isBlocklyReady = false;
+      this.isPythonCodeValid = false;
 
       this.updateExecutionButton();
 
@@ -1633,6 +1658,7 @@ window.ACADEMIA.EDITOR = {
       }
 
       this.isBlocklyReady = false;
+      this.isPythonCodeValid = false;
 
       this.updateExecutionButton();
 
@@ -1659,13 +1685,29 @@ window.ACADEMIA.EDITOR = {
 
     const workspace = this.workspace;
 
-    if (!workspace) return;
+    if (!workspace) {
+
+      this.isPythonCodeValid = false;
+
+      this.updateExecutionButton();
+
+      return;
+
+    }
 
     const codeElement = document.getElementById(
       "editor-python-code"
     );
 
-    if (!codeElement) return;
+    if (!codeElement) {
+
+      this.isPythonCodeValid = false;
+
+      this.updateExecutionButton();
+
+      return;
+
+    }
 
     try {
 
@@ -1676,6 +1718,14 @@ window.ACADEMIA.EDITOR = {
         generator.workspaceToCode(workspace);
 
       if (this.workspace !== workspace) return;
+
+      /*
+       * La generación terminó correctamente.
+       * Un código vacío es válido como generación,
+       * pero runProgram impedirá ejecutarlo.
+       */
+
+      this.isPythonCodeValid = true;
 
       if (!pythonCode.trim()) {
 
@@ -1688,11 +1738,15 @@ window.ACADEMIA.EDITOR = {
 
       }
 
+      this.updateExecutionButton();
+
       this.updateStatus(
         "Código Python actualizado automáticamente."
       );
 
     } catch (error) {
+
+      this.isPythonCodeValid = false;
 
       console.error(
         "ERROR AL GENERAR PYTHON:",
@@ -1701,6 +1755,8 @@ window.ACADEMIA.EDITOR = {
 
       codeElement.textContent =
         "# Error al generar el código Python.";
+
+      this.updateExecutionButton();
 
       this.updateStatus(
         "Error al traducir los bloques: " +
@@ -2114,17 +2170,14 @@ window.ACADEMIA.EDITOR = {
 
   checkRuntimeAvailability: function () {
 
-    const runtime =
-      window.ACADEMIA.PYTHON_RUNTIME;
+    /*
+     * H-01:
+     * Se utiliza exactamente el mismo contrato que
+     * updateExecutionButton() y runProgram().
+     */
 
-    const runtimeAvailable = !!(
-      runtime &&
-      typeof runtime.run === "function" &&
-      typeof runtime.stop === "function" &&
-      typeof runtime.dispose === "function" &&
-      typeof runtime.setOutputHandler === "function" &&
-      typeof runtime.setInputHandler === "function"
-    );
+    const runtimeAvailable =
+      this.isRuntimeAvailable();
 
     if (!runtimeAvailable) {
 
@@ -2140,12 +2193,16 @@ window.ACADEMIA.EDITOR = {
 
     /*
      * El botón solo se habilita cuando Blockly también
-     * terminó de inicializarse correctamente.
+     * terminó de inicializarse correctamente y el código
+     * Python pudo generarse.
      */
 
     this.updateExecutionButton();
 
-    if (this.isBlocklyReady) {
+    if (
+      this.isBlocklyReady &&
+      this.isPythonCodeValid
+    ) {
 
       this.updateStatus(
         "Editor listo. Motor Python aislado disponible."
@@ -2282,22 +2339,51 @@ window.ACADEMIA.EDITOR = {
 
     }
 
-    const runtime =
-      window.ACADEMIA.PYTHON_RUNTIME;
+    /*
+     * H-01:
+     * La disponibilidad del runtime se comprueba
+     * mediante el contrato centralizado.
+     */
 
-    if (
-      !runtime ||
-      typeof runtime.run !== "function" ||
-      typeof runtime.stop !== "function"
-    ) {
+    if (!this.isRuntimeAvailable()) {
 
       this.updateStatus(
-        "El motor Python no está disponible."
+        "El motor Python interactivo no está disponible."
       );
+
+      this.updateExecutionButton();
 
       return;
 
     }
+
+
+    /*
+     * H-02:
+     * Nunca se ejecuta el texto de error mostrado en pantalla.
+     * La generación debe haber terminado correctamente.
+     */
+
+    if (!this.isPythonCodeValid) {
+
+      this.appendConsoleMessage(
+        "No se puede ejecutar el programa porque ocurrió un error al generar el código Python. Revisa los bloques e inténtalo nuevamente.",
+        "error"
+      );
+
+      this.updateStatus(
+        "Corrige el error de generación antes de ejecutar."
+      );
+
+      this.updateExecutionButton();
+
+      return;
+
+    }
+
+
+    const runtime =
+      window.ACADEMIA.PYTHON_RUNTIME;
 
 
     const sessionId = this.sessionId;
@@ -2563,7 +2649,6 @@ window.ACADEMIA.EDITOR = {
   /* ========================================================
      NAVEGACIÓN
      ======================================================== */
-
 
   bindNavigation: function (sessionId) {
 
@@ -2850,6 +2935,7 @@ window.ACADEMIA.EDITOR = {
 
     this.isExecuting = false;
     this.isBlocklyReady = false;
+    this.isPythonCodeValid = false;
 
 
     /*
@@ -2858,11 +2944,33 @@ window.ACADEMIA.EDITOR = {
 
     if (this.pendingInputCancel) {
 
-      this.pendingInputCancel();
+      try {
+
+        this.pendingInputCancel();
+
+      } catch (error) {
+
+        console.warn(
+          "No fue posible cancelar la entrada pendiente:",
+          error
+        );
+
+      }
 
     } else if (this.pendingInputElement) {
 
-      this.pendingInputElement.remove();
+      try {
+
+        this.pendingInputElement.remove();
+
+      } catch (error) {
+
+        console.warn(
+          "No fue posible retirar el formulario de entrada:",
+          error
+        );
+
+      }
 
     }
 
@@ -2911,48 +3019,81 @@ window.ACADEMIA.EDITOR = {
 
 
     /*
-     * Detener y liberar el runtime.
+     * H-04:
+     * Intentar detener y liberar el runtime sin permitir
+     * que un fallo interrumpa la desconexión de callbacks.
      */
 
     const runtime =
       window.ACADEMIA.PYTHON_RUNTIME;
 
-    if (
-      runtime &&
-      typeof runtime.dispose === "function"
-    ) {
+    if (runtime) {
 
-      runtime.dispose();
+      try {
 
-    } else if (
-      runtime &&
-      typeof runtime.stop === "function"
-    ) {
+        if (typeof runtime.dispose === "function") {
 
-      runtime.stop();
+          runtime.dispose();
 
-    }
+        } else if (typeof runtime.stop === "function") {
 
+          runtime.stop();
 
-    /*
-     * Desconectar callbacks anteriores.
-     */
+        }
 
-    if (
-      runtime &&
-      typeof runtime.setOutputHandler === "function"
-    ) {
+      } catch (error) {
 
-      runtime.setOutputHandler(null);
+        console.warn(
+          "No fue posible liberar correctamente el runtime Python:",
+          error
+        );
 
-    }
+      } finally {
 
-    if (
-      runtime &&
-      typeof runtime.setInputHandler === "function"
-    ) {
+        /*
+         * Desconectar cada callback de forma independiente.
+         * Si uno falla, el otro todavía se intenta desconectar.
+         */
 
-      runtime.setInputHandler(null);
+        if (
+          typeof runtime.setOutputHandler === "function"
+        ) {
+
+          try {
+
+            runtime.setOutputHandler(null);
+
+          } catch (error) {
+
+            console.warn(
+              "No fue posible desconectar el callback de salida:",
+              error
+            );
+
+          }
+
+        }
+
+        if (
+          typeof runtime.setInputHandler === "function"
+        ) {
+
+          try {
+
+            runtime.setInputHandler(null);
+
+          } catch (error) {
+
+            console.warn(
+              "No fue posible desconectar el callback de entrada:",
+              error
+            );
+
+          }
+
+        }
+
+      }
 
     }
 
@@ -2973,10 +3114,14 @@ window.ACADEMIA.EDITOR = {
 
   if (academy.__editorChallengeWrapperInstalled) return;
 
-  academy.__editorChallengeWrapperInstalled = true;
-
   const originalRenderChallenge =
     academy.renderChallenge;
+
+  /*
+   * H-03:
+   * No marcar el wrapper como instalado hasta comprobar
+   * que la función original existe y realizar el reemplazo.
+   */
 
   if (typeof originalRenderChallenge !== "function") {
 
@@ -2988,7 +3133,7 @@ window.ACADEMIA.EDITOR = {
 
   }
 
-  academy.renderChallenge = function (
+  const wrappedRenderChallenge = function (
     topicId,
     levelId,
     challengeId
@@ -3025,6 +3170,24 @@ window.ACADEMIA.EDITOR = {
     );
 
   };
+
+  academy.renderChallenge = wrappedRenderChallenge;
+
+  /*
+   * La marca se establece después de instalar
+   * correctamente el wrapper.
+   */
+
+  academy.__editorChallengeWrapperInstalled =
+    academy.renderChallenge === wrappedRenderChallenge;
+
+  if (!academy.__editorChallengeWrapperInstalled) {
+
+    console.error(
+      "No fue posible instalar el enlace entre la presentación del reto y el editor."
+    );
+
+  }
 
 })();
 

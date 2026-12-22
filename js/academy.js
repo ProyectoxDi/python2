@@ -1,3 +1,4 @@
+
 /* ==========================================================
    ACADEMIA PYTHON
    MÓDULO ACADÉMICO
@@ -126,8 +127,21 @@ window.ACADEMIA.ACADEMY = {
   renderTopics: function () {
 
     const app = document.getElementById("app");
-
     const topics = window.ACADEMIA.TOPICS;
+
+    if (!app) {
+      console.error(
+        "Academia Python: no se encontró el contenedor #app."
+      );
+      return;
+    }
+
+    if (!Array.isArray(topics)) {
+      console.error(
+        "Academia Python: el catálogo de temas no está disponible."
+      );
+      return;
+    }
 
     const categories = [
       "Todos",
@@ -156,11 +170,13 @@ window.ACADEMIA.ACADEMY = {
           <div class="topic-card-top">
 
             <span class="topic-icon">
-              ${topic.icon}
+              ${this.escapeHTML(topic.icon)}
             </span>
 
             <span class="topic-number">
-              TEMA ${String(topic.id).padStart(2, "0")}
+              TEMA ${this.escapeHTML(
+                String(topic.id).padStart(2, "0")
+              )}
             </span>
 
           </div>
@@ -168,19 +184,19 @@ window.ACADEMIA.ACADEMY = {
           <div class="topic-card-content">
 
             <span class="topic-category">
-              ${topic.category}
+              ${this.escapeHTML(topic.category)}
             </span>
 
             <h3>
-              ${topic.name}
+              ${this.escapeHTML(topic.name)}
             </h3>
 
             <p class="topic-subtitle">
-              ${topic.subtitle}
+              ${this.escapeHTML(topic.subtitle)}
             </p>
 
             <p class="topic-description">
-              ${topic.description}
+              ${this.escapeHTML(topic.description)}
             </p>
 
           </div>
@@ -193,7 +209,7 @@ window.ACADEMIA.ACADEMY = {
 
             <button
               class="topic-open-button"
-              data-topic="${topic.id}"
+              data-topic="${this.escapeHTML(topic.id)}"
             >
               Explorar
               <span>→</span>
@@ -206,7 +222,6 @@ window.ACADEMIA.ACADEMY = {
       `).join("");
 
       const grid = document.getElementById("topics-grid");
-
       const counter = document.getElementById("topics-counter");
 
       if (grid) {
@@ -231,7 +246,6 @@ window.ACADEMIA.ACADEMY = {
       });
 
     }
-
 
     app.innerHTML = `
 
@@ -265,7 +279,6 @@ window.ACADEMIA.ACADEMY = {
 
           </div>
 
-
           <section class="catalog-summary">
 
             <div class="catalog-stat">
@@ -285,7 +298,6 @@ window.ACADEMIA.ACADEMY = {
 
           </section>
 
-
           <section class="catalog-section">
 
             <div class="catalog-toolbar">
@@ -299,22 +311,20 @@ window.ACADEMIA.ACADEMY = {
 
             </div>
 
-
             <div class="category-filters">
 
               ${categories.map(category => `
 
                 <button
                   class="filter-button ${category === "Todos" ? "active" : ""}"
-                  data-category="${category}"
+                  data-category="${this.escapeHTML(category)}"
                 >
-                  ${category}
+                  ${this.escapeHTML(category)}
                 </button>
 
               `).join("")}
 
             </div>
-
 
             <div
               class="topics-grid"
@@ -352,14 +362,14 @@ window.ACADEMIA.ACADEMY = {
 
           this.classList.add("active");
 
-          renderCards();
+          renderCards.call(window.ACADEMIA.ACADEMY);
 
         });
 
       });
 
 
-    renderCards();
+    renderCards.call(this);
 
   },
 
@@ -384,6 +394,13 @@ window.ACADEMIA.ACADEMY = {
 
     const app = document.getElementById("app");
 
+    if (!app) {
+      console.error(
+        "Academia Python: no se encontró el contenedor #app."
+      );
+      return;
+    }
+
     const levels = this.levels;
 
     app.innerHTML = `
@@ -404,23 +421,25 @@ window.ACADEMIA.ACADEMY = {
             </button>
 
             <span class="section-label">
-              TEMA ${String(topic.id).padStart(2, "0")}
+              TEMA ${this.escapeHTML(
+                String(topic.id).padStart(2, "0")
+              )}
             </span>
 
             <div class="selected-topic-heading">
 
               <span class="selected-topic-icon">
-                ${topic.icon}
+                ${this.escapeHTML(topic.icon)}
               </span>
 
               <div>
 
                 <h1>
-                  ${topic.name}
+                  ${this.escapeHTML(topic.name)}
                 </h1>
 
                 <p>
-                  ${topic.subtitle}
+                  ${this.escapeHTML(topic.subtitle)}
                 </p>
 
               </div>
@@ -433,7 +452,6 @@ window.ACADEMIA.ACADEMY = {
             </p>
 
           </div>
-
 
           <section class="level-introduction">
 
@@ -456,46 +474,45 @@ window.ACADEMIA.ACADEMY = {
 
           </section>
 
-
           <section class="levels-grid">
 
             ${levels.map(level => `
 
-              <article class="level-card level-${level.id}">
+              <article class="level-card level-${this.escapeHTML(level.id)}">
 
                 <div class="level-card-header">
 
                   <span class="level-icon">
-                    ${level.icon}
+                    ${this.escapeHTML(level.icon)}
                   </span>
 
                   <span class="level-number">
-                    NIVEL ${level.id}
+                    NIVEL ${this.escapeHTML(level.id)}
                   </span>
 
                 </div>
 
                 <h2>
-                  ${level.name}
+                  ${this.escapeHTML(level.name)}
                 </h2>
 
                 <p class="level-description">
-                  ${level.description}
+                  ${this.escapeHTML(level.description)}
                 </p>
 
                 <p class="level-detail">
-                  ${level.detail}
+                  ${this.escapeHTML(level.detail)}
                 </p>
 
                 <div class="level-card-footer">
 
                   <span>
-                    Retos ${level.challenges}
+                    Retos ${this.escapeHTML(level.challenges)}
                   </span>
 
                   <button
                     class="level-open-button"
-                    data-level="${level.id}"
+                    data-level="${this.escapeHTML(level.id)}"
                   >
                     Entrar →
                   </button>
@@ -595,6 +612,13 @@ window.ACADEMIA.ACADEMY = {
 
     const app = document.getElementById("app");
 
+    if (!app) {
+      console.error(
+        "Academia Python: no se encontró el contenedor #app."
+      );
+      return;
+    }
+
     const orderedChallenges = [...challenges].sort(
       (a, b) => Number(a.number) - Number(b.number)
     );
@@ -618,7 +642,9 @@ window.ACADEMIA.ACADEMY = {
             </button>
 
             <span class="section-label">
-              TEMA ${String(topic.id).padStart(2, "0")}
+              TEMA ${this.escapeHTML(
+                String(topic.id).padStart(2, "0")
+              )}
             </span>
 
             <h1>
@@ -626,18 +652,18 @@ window.ACADEMIA.ACADEMY = {
             </h1>
 
             <p>
-              Nivel ${level.id}: ${this.escapeHTML(level.name)}
+              Nivel ${this.escapeHTML(level.id)}:
+              ${this.escapeHTML(level.name)}
             </p>
 
           </div>
-
 
           <section class="challenge-introduction">
 
             <div>
 
               <span class="challenge-level-icon">
-                ${level.icon}
+                ${this.escapeHTML(level.icon)}
               </span>
 
               <div>
@@ -655,11 +681,10 @@ window.ACADEMIA.ACADEMY = {
             </div>
 
             <span class="challenge-count">
-              ${orderedChallenges.length} retos
+              ${this.escapeHTML(orderedChallenges.length)} retos
             </span>
 
           </section>
-
 
           <section class="challenges-list">
 
@@ -668,13 +693,15 @@ window.ACADEMIA.ACADEMY = {
               <article class="challenge-card">
 
                 <div class="challenge-card-number">
-                  ${String(challenge.number).padStart(2, "0")}
+                  ${this.escapeHTML(
+                    String(challenge.number).padStart(2, "0")
+                  )}
                 </div>
 
                 <div class="challenge-card-content">
 
                   <span class="challenge-status">
-                    DESAFÍO ${challenge.number}
+                    DESAFÍO ${this.escapeHTML(challenge.number)}
                   </span>
 
                   <h3>
@@ -689,7 +716,7 @@ window.ACADEMIA.ACADEMY = {
 
                 <button
                   class="challenge-open-button"
-                  data-challenge="${challenge.id}"
+                  data-challenge="${this.escapeHTML(challenge.id)}"
                 >
                   Ver reto →
                 </button>
@@ -699,7 +726,6 @@ window.ACADEMIA.ACADEMY = {
             `).join("")}
 
           </section>
-
 
           <div class="challenge-note">
 
@@ -807,6 +833,13 @@ window.ACADEMIA.ACADEMY = {
 
     const app = document.getElementById("app");
 
+    if (!app) {
+      console.error(
+        "Academia Python: no se encontró el contenedor #app."
+      );
+      return;
+    }
+
     const safeTitle = this.escapeHTML(challenge.title);
     const safeObjective = this.escapeHTML(challenge.objective);
     const safeStatement = this.escapeHTML(challenge.statement);
@@ -852,7 +885,9 @@ window.ACADEMIA.ACADEMY = {
 
             <span>›</span>
 
-            <span>Reto ${challenge.number}</span>
+            <span>
+              Reto ${this.escapeHTML(challenge.number)}
+            </span>
 
           </div>
 
@@ -864,8 +899,10 @@ window.ACADEMIA.ACADEMY = {
               <div>
 
                 <span class="section-label">
-                  TEMA ${String(topic.id).padStart(2, "0")}
-                  · NIVEL ${level.id}
+                  TEMA ${this.escapeHTML(
+                    String(topic.id).padStart(2, "0")
+                  )}
+                  · NIVEL ${this.escapeHTML(level.id)}
                 </span>
 
                 <h1>
@@ -879,7 +916,7 @@ window.ACADEMIA.ACADEMY = {
               </div>
 
               <div class="challenge-presentation-icon">
-                ${topic.icon}
+                ${this.escapeHTML(topic.icon)}
               </div>
 
             </div>
@@ -955,19 +992,18 @@ window.ACADEMIA.ACADEMY = {
 
             <div class="challenge-development-notice">
 
-              <span>🚧</span>
+              <span>💻</span>
 
               <div>
 
                 <strong>
-                  Preparado para la etapa de programación
+                  Entorno de programación disponible
                 </strong>
 
                 <p>
-                  Ya puedes revisar el objetivo, el enunciado,
-                  las instrucciones y las pistas del reto.
-                  La conexión con el editor se realizará
-                  en la siguiente etapa.
+                  Cuando estés listo, abre el editor para
+                  construir tu solución utilizando bloques
+                  de programación y Python.
                 </p>
 
               </div>
@@ -988,7 +1024,7 @@ window.ACADEMIA.ACADEMY = {
                 class="btn btn-primary"
                 id="start-programming"
                 disabled
-                title="El editor se conectará en la siguiente etapa."
+                title="Preparando el editor de programación."
               >
                 Ir al editor
               </button>
@@ -1039,6 +1075,13 @@ window.ACADEMIA.ACADEMY = {
   renderChallengeError: function (message, topicId) {
 
     const app = document.getElementById("app");
+
+    if (!app) {
+      console.error(
+        "Academia Python: no se encontró el contenedor #app."
+      );
+      return;
+    }
 
     app.innerHTML = `
 
@@ -1148,6 +1191,8 @@ window.ACADEMIA.ACADEMY = {
 
   renderFooter: function () {
 
+    const version = window.ACADEMIA.CONFIG?.version ?? "";
+
     return `
 
       <footer class="main-footer">
@@ -1157,7 +1202,7 @@ window.ACADEMIA.ACADEMY = {
         </p>
 
         <p>
-          Versión ${window.ACADEMIA.CONFIG.version}
+          Versión ${this.escapeHTML(version)}
         </p>
 
       </footer>
