@@ -40,7 +40,7 @@ window.ACADEMIA.CHALLENGES.push(
     number: 2,
     title: "Encontrar el último elemento",
     objective: "Reconocer cómo acceder al último elemento de una lista.",
-    statement: "Crea una lista con tres frutas y muestra la última fruta utilizando su índice.",
+    statement: "Crea una lista con las frutas Manzana, Pera y Uva y muestra la última fruta utilizando su índice.",
     instructions: [
       "Crea una lista llamada frutas.",
       "Agrega Manzana, Pera y Uva.",
@@ -88,7 +88,7 @@ window.ACADEMIA.CHALLENGES.push(
     number: 4,
     title: "Mostrar varias posiciones",
     objective: "Acceder a diferentes elementos de una misma lista.",
-    statement: "Crea una lista con cinco colores. Muestra el primer, tercer y quinto color.",
+    statement: "Crea una lista con los colores Rojo, Azul, Verde, Amarillo y Morado. Muestra el primer, tercer y quinto color.",
     instructions: [
       "Crea una lista llamada colores.",
       "Agrega Rojo, Azul, Verde, Amarillo y Morado.",
@@ -211,7 +211,7 @@ window.ACADEMIA.CHALLENGES.push(
     number: 9,
     title: "Buscar por posición",
     objective: "Combinar len() e índices para obtener elementos de una lista.",
-    statement: "Crea una lista con cuatro ciudades. Muestra la primera ciudad, la última y la cantidad total de ciudades.",
+    statement: "Crea una lista con las ciudades Lima, Cusco, Tacna y Piura. Muestra la primera ciudad, la última y la cantidad total de ciudades.",
     instructions: [
       "Crea una lista llamada ciudades.",
       "Agrega Lima, Cusco, Arequipa y Piura.",
@@ -270,7 +270,7 @@ window.ACADEMIA.CHALLENGES.push(
     number: 1,
     title: "Agregar un elemento",
     objective: "Utilizar append() para agregar un elemento al final de una lista.",
-    statement: "Crea una lista con dos frutas y agrega una tercera fruta al final.",
+    statement: "Crea una lista con las frutas Manzana y Pera y agrega Uva al final. Muestra la lista.",
     instructions: [
       "Crea una lista llamada frutas.",
       "Agrega Manzana y Pera.",
@@ -294,7 +294,7 @@ window.ACADEMIA.CHALLENGES.push(
     number: 2,
     title: "Eliminar un elemento",
     objective: "Utilizar remove() para eliminar un valor de una lista.",
-    statement: "Crea una lista con tres animales y elimina el animal Gato.",
+    statement: "Crea una lista con los animales Perro, Gato y Conejo y elimina Gato. Muestra la lista.",
     instructions: [
       "Crea una lista llamada animales.",
       "Agrega Perro, Gato y Conejo.",
@@ -438,7 +438,7 @@ window.ACADEMIA.CHALLENGES.push(
     number: 8,
     title: "Unir dos listas",
     objective: "Combinar los elementos de dos listas utilizando extend().",
-    statement: "Crea dos listas de números. Une la segunda lista al final de la primera.",
+    statement: "Crea dos listas: grupo1 con 1, 2 y 3, y grupo2 con 4, 5 y 6. Une la segunda lista al final de la primera.",
     instructions: [
       "Crea una lista llamada grupo1 con 1, 2 y 3.",
       "Crea una lista llamada grupo2 con 4, 5 y 6.",
@@ -462,7 +462,7 @@ window.ACADEMIA.CHALLENGES.push(
     number: 9,
     title: "Administrar una lista de compras",
     objective: "Combinar operaciones para agregar, eliminar y ordenar elementos.",
-    statement: "Crea una lista de compras. Agrega tres productos, elimina uno y ordena los productos restantes alfabéticamente.",
+    statement: "Crea una lista de compras. Agrega Pan, Leche y Arroz, elimina Leche, ordena los productos restantes alfabéticamente y muestra la lista.",
     instructions: [
       "Crea una lista llamada compras con Pan y Leche.",
       "Agrega Arroz utilizando append().",
@@ -520,7 +520,7 @@ window.ACADEMIA.CHALLENGES.push(
     number: 1,
     title: "Recorrer una lista",
     objective: "Comprender cómo utilizar for para visitar cada elemento de una lista.",
-    statement: "Crea una lista con tres animales y muestra cada animal utilizando un ciclo for.",
+    statement: "Crea una lista con los animales Perro, Gato y Conejo y muestra cada animal utilizando un ciclo for.",
     instructions: [
       "Crea una lista llamada animales.",
       "Agrega Perro, Gato y Conejo.",

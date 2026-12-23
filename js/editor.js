@@ -11,6 +11,10 @@ window.ACADEMIA.EDITOR = {
 
   workspace: null,
 
+  capturedStdout: [],
+
+  capturedStderr: [],
+
   currentTopicId: null,
   currentLevelId: null,
   currentChallengeId: null,
@@ -859,6 +863,8 @@ window.ACADEMIA.EDITOR = {
           <block type="academia_input_int"></block>
 
           <block type="academia_input_float"></block>
+          <block type="academia_to_int"></block>
+          <block type="academia_to_float"></block>
 
         </category>
 
@@ -988,6 +994,10 @@ window.ACADEMIA.EDITOR = {
           <block type="text_join"></block>
 
           <block type="text_length"></block>
+          <block type="text_changeCase"></block>
+          <block type="text_replace"></block>
+          <block type="lists_split"></block>
+          <block type="academia_contains"></block>
 
           <block type="text_isEmpty"></block>
 
@@ -1012,6 +1022,11 @@ window.ACADEMIA.EDITOR = {
           <block type="lists_repeat"></block>
 
           <block type="lists_length"></block>
+          <block type="lists_sort"></block>
+          <block type="lists_reverse"></block>
+          <block type="lists_getSublist"></block>
+          <block type="academia_list_remove"></block>
+          <block type="academia_list_count"></block>
 
           <block type="lists_isEmpty"></block>
 
@@ -1434,6 +1449,8 @@ window.ACADEMIA.EDITOR = {
 
       const options = {
 
+        media: "vendor/blockly/media/",
+
         toolbox: toolbox,
 
         grid: {
@@ -1795,6 +1812,11 @@ window.ACADEMIA.EDITOR = {
     runtime.setOutputHandler((message, type) => {
 
       if (!this.isCurrentSession(sessionId)) return;
+
+      // Cada mensaje de Python corresponde a una línea.
+      if (type === "stdout") this.capturedStdout.push(message + "\n");
+      if (type === "stderr") this.capturedStderr.push(message + "\n");
+
 
       this.appendConsoleMessage(
         message,
@@ -2219,6 +2241,105 @@ window.ACADEMIA.EDITOR = {
      AGREGAR MENSAJE A LA CONSOLA
      ======================================================== */
 
+  /* ========================================================
+     EVALUACIÓN DEL RETO
+     ======================================================== */
+
+  // Datos del programa tal como estaba al pulsar Ejecutar.
+  captureEvaluationData: function (code) {
+    const roles = { text_print: "output" };
+    const blocks = this.workspace
+      .getAllBlocks(false)
+      .filter(block => !block.isShadow() &&
+        (typeof block.isEnabled !== "function" || block.isEnabled()));
+
+    return {
+      challenge: {
+        topicId: this.currentTopicId,
+        challengeId: this.currentChallengeId
+      },
+      source: { code: code },
+      workspace: {
+        available: true,
+        blockCount: blocks.length,
+        blockRoles: [...new Set(blocks.map(block => roles[block.type]).filter(Boolean))],
+        // Tipo de dato conectado a cada bloque de salida.
+        printedKinds: blocks
+          .filter(block => block.type === "text_print")
+          .map(block => {
+            const value = block.getInputTargetBlock("TEXT");
+            const type = value && value.type;
+            return type === "math_number" ? "number" : type === "text" ? "text" : "other";
+          })
+      }
+    };
+  },
+
+  showEvaluation: function (data, executionId, status, errorMessage) {
+    const engine = window.ACADEMIA.EVALUATION_ENGINE;
+    if (!engine || !data) return;
+
+    try {
+      const { topicId, challengeId } = data.challenge;
+      if (!engine.hasCriteria(topicId, challengeId)) return;
+
+      const evaluation = engine.evaluate({
+        ...data,
+        execution: {
+          executionId: "execution-" + executionId,
+          status: status,
+          stdout: this.capturedStdout.join(""),
+          stderr: this.capturedStderr.join(""),
+          error: errorMessage || null,
+          cancelled: status === "cancelled"
+        }
+      });
+
+      // El error de Python ya aparece en la consola.
+      const type = evaluation.passed ? "success"
+        : evaluation.status === "error" ? "error" : "warning";
+      const { title, message, guidance } = evaluation.feedback;
+
+      this.appendEvaluationCard(type, title, message, guidance, evaluation.summary);
+    } catch (error) {
+      console.error("ERROR AL EVALUAR EL RETO:", error);
+    }
+  },
+
+
+  // Tarjeta de resultado: un tramo de la barra por cada requisito del reto.
+  appendEvaluationCard: function (type, title, message, guidance, summary) {
+    this.appendConsoleMessage(title, type);
+    const output = document.getElementById("editor-console-output");
+    const card = output && output.lastElementChild;
+    if (!card) return;
+
+    card.classList.add("evaluation-card");
+    card.setAttribute("role", "status");
+    const add = (tag, className, text) => {
+      const node = document.createElement(tag);
+      node.className = className;
+      if (text) node.textContent = text;
+      card.appendChild(node);
+      return node;
+    };
+    if (message) add("p", "evaluation-card-text", message);
+    if (guidance) add("p", "evaluation-card-text", guidance);
+    if (summary && summary.total) {
+      const bar = add("div", "evaluation-card-bar");
+      bar.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < summary.total; i++) {
+        const step = document.createElement("span");
+        if (i < summary.passed) step.className = "is-done";
+        bar.appendChild(step);
+      }
+      add("p", "evaluation-card-count",
+        summary.passed + " de " + summary.total + " requisitos cumplidos");
+    }
+    output.scrollTop = output.scrollHeight;
+  },
+
+
   appendConsoleMessage: function (message, type) {
 
     const output = document.getElementById(
@@ -2446,6 +2567,16 @@ window.ACADEMIA.EDITOR = {
     );
 
 
+    this.capturedStdout = [];
+    this.capturedStderr = [];
+    let evaluationData = null;
+
+    try {
+      evaluationData = this.captureEvaluationData(code);
+    } catch (error) {
+      console.error("ERROR AL PREPARAR LA EVALUACIÓN:", error);
+    }
+
     try {
 
       const result = await runtime.run(code);
@@ -2459,6 +2590,17 @@ window.ACADEMIA.EDITOR = {
 
       }
 
+
+      const evaluationStatus =
+        result && (result.stopped || result.cancelled) ? "cancelled"
+          : result && result.success ? "completed" : "error";
+
+      this.showEvaluation(
+        evaluationData,
+        executionId,
+        evaluationStatus,
+        evaluationStatus === "error" && result ? result.message : null
+      );
 
       if (result && result.stopped) {
 
@@ -2498,6 +2640,10 @@ window.ACADEMIA.EDITOR = {
         return;
 
       }
+
+      this.showEvaluation(
+        evaluationData, executionId, "error", error.message || String(error)
+      );
 
       console.error(
         "ERROR AL EJECUTAR EL PROGRAMA:",

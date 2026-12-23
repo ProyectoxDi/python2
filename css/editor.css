@@ -1030,3 +1030,17 @@ form.editor-console-input {
 /* ==========================================================
    FIN DEL EDITOR CSS
    ========================================================== */
+
+/* Resultado del reto */
+.editor-console-line.evaluation-card {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid currentColor;
+  border-left-width: 6px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.evaluation-card-text, .evaluation-card-count { margin: 6px 0 0; font-weight: 400; }
+.evaluation-card-bar { display: flex; gap: 4px; margin-top: 10px; }
+.evaluation-card-bar span { flex: 1; height: 8px; border: 1px solid currentColor; }
+.evaluation-card-bar span.is-done { background: currentColor; }

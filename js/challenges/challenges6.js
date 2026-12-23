@@ -491,7 +491,7 @@ window.ACADEMIA.CHALLENGES.push(
     number: 10,
     title: "Constructor de mensajes",
     objective: "Resolver un problema integrador utilizando concatenación y métodos de cadenas.",
-    statement: "Crea un programa que construya un mensaje de presentación. Debe utilizar las variables nombre y curso, unir sus contenidos y mostrar el mensaje en mayúsculas junto con la cantidad de caracteres.",
+    statement: "Crea un programa que construya un mensaje de presentación. Debe utilizar las variables nombre (con Ana) y curso (con Python), unir sus contenidos y mostrar el mensaje en mayúsculas junto con la cantidad de caracteres.",
     instructions: [
       "Crea una variable nombre con el texto 'Ana'.",
       "Crea una variable curso con el texto 'Python'.",
