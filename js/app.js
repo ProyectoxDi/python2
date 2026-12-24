@@ -203,37 +203,35 @@ window.ACADEMIA.APP = {
   openTopic: function (topicId) {
 
     const topic = window.ACADEMIA.TOPICS.find(
-      item => item.id === topicId
+      item => Number(item.id) === Number(topicId)
     );
+    const manager = window.ACADEMIA.CHALLENGE_MANAGER;
 
-    if (!topic) {
-
-      console.error("El tema solicitado no existe.");
-
+    if (!topic || !manager || typeof manager.getChallengesByTopic !== "function") {
+      console.error("El tema o el administrador de retos no está disponible.");
       this.goTopics();
-
       return;
-
     }
 
-    disposeEditorSessionIfNeeded();
+    const challenges = manager.getChallengesByTopic(topicId)
+      .sort((a, b) => Number(a.number) - Number(b.number));
 
-    this.state = {
+    if (!challenges.length) {
+      console.error("El tema no contiene retos disponibles.");
+      this.goTopics();
+      return;
+    }
 
-      currentScreen: "levels",
+    const progress = window.ACADEMIA.PROGRESS;
+    const nextChallenge = challenges.find(challenge =>
+      !progress || !progress.getRecord(topicId, challenge.id).passed
+    ) || challenges[0];
 
-      topicId: topicId,
-
-      levelId: null,
-
-      challengeId: null
-
-    };
-
-
-    window.ACADEMIA.ACADEMY.renderLevels(topicId);
-
-    this.scrollToTop();
+    this.openChallenge(
+      Number(nextChallenge.topicId),
+      Number(nextChallenge.levelId),
+      Number(nextChallenge.id)
+    );
 
   },
 
