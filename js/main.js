@@ -12,14 +12,30 @@ document.addEventListener(
       window.ACADEMIA.APP
     ) {
 
-      window.ACADEMIA.AUTH.initialize()
+      const auth = window.ACADEMIA.AUTH;
+
+      if (!auth || typeof auth.initialize !== "function") {
+        console.error("El módulo de autenticación no está disponible.");
+        return;
+      }
+
+      auth.initialize()
+        .then(function (authenticated) {
+          if (authenticated && auth.isAuthenticated()) {
+            window.ACADEMIA.APP.initialize();
+          } else if (auth.isConfigured()) {
+            auth.renderLogin();
+          } else {
+            auth.renderConfigurationError();
+          }
+        })
         .catch(function (error) {
           console.error("No se pudo inicializar la autenticación:", error);
-          window.ACADEMIA.AUTH.renderLogin("No se pudo conectar con el servicio. Inténtalo más tarde.");
-          return false;
-        })
-        .then(function () {
-          window.ACADEMIA.APP.initialize();
+          if (auth.isConfigured()) {
+            auth.renderLogin("No se pudo conectar con el servicio. Inténtalo más tarde.");
+          } else {
+            auth.renderConfigurationError();
+          }
         });
 
     } else {
