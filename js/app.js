@@ -175,6 +175,13 @@ window.ACADEMIA.APP = {
 
   goTopics: function () {
 
+    if (this.state.currentScreen === "challenge" && window.ACADEMIA.PROGRESS) {
+      window.ACADEMIA.PROGRESS.markAbandoned(
+        this.state.topicId,
+        this.state.challengeId
+      );
+    }
+
     disposeEditorSessionIfNeeded();
 
     this.state = {
