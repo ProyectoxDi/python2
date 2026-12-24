@@ -209,7 +209,7 @@ window.ACADEMIA.ACADEMY = {
 
         const openTopic = function () {
           const topicId = Number(button.dataset.topic);
-          window.ACADEMIA.APP.goTopics();
+          window.ACADEMIA.APP.openTopic(topicId);
         };
         button.addEventListener("click", openTopic);
         button.addEventListener("keydown", function (event) {
@@ -1036,7 +1036,7 @@ window.ACADEMIA.ACADEMY = {
     document.getElementById("breadcrumb-levels")
       .addEventListener("click", function () {
 
-        window.ACADEMIA.APP.openTopic(topicId);
+        window.ACADEMIA.APP.goTopics();
 
       });
 
