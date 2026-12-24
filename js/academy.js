@@ -824,10 +824,14 @@ window.ACADEMIA.ACADEMY = {
       "ol"
     );
 
-    const hintsHTML = this.renderTextList(
-      challenge.hints,
-      "ul"
-    );
+    const hintsHTML = Array.isArray(challenge.hints)
+      ? challenge.hints.map((hint, index) => `
+          <details class="challenge-hint">
+            <summary>Pista ${index + 1}</summary>
+            <p>${this.escapeHTML(hint)}</p>
+          </details>
+        `).join("")
+      : "";
 
     const hasInstructions =
       Array.isArray(challenge.instructions) &&
@@ -1046,6 +1050,16 @@ window.ACADEMIA.ACADEMY = {
 
         window.ACADEMIA.APP.goTopics();
 
+      });
+
+    document.querySelectorAll(".challenge-hint")
+      .forEach(detail => {
+        detail.addEventListener("toggle", function () {
+          if (!this.open) return;
+          document.querySelectorAll(".challenge-hint").forEach(other => {
+            if (other !== this) other.open = false;
+          });
+        });
       });
 
     document.querySelectorAll("[data-progress-challenge]")
