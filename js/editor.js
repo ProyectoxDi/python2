@@ -430,12 +430,23 @@ window.ACADEMIA.EDITOR = {
 
       <div class="app-container">
 
-        ${academy.renderHeader(progressPanelHTML)}
+        ${academy.renderHeader(`
+          <button
+            class="header-back-button editor-header-back-button"
+            id="editor-back-challenge"
+            type="button"
+            aria-label="Volver a temas"
+            data-tooltip="Volver a temas"
+            title="Volver a temas"
+          >
+            <span aria-hidden="true">←</span>
+          </button>
+          ${progressPanelHTML}
+        `)}
 
         <main class="main-content editor-page">
 
           <div class="editor-heading">
-            <button class="back-link" id="editor-back-challenge" type="button">← Volver a temas</button>
             <div class="editor-heading-content">
               <div class="editor-heading-topic">
                 <span class="editor-heading-icon" aria-hidden="true">${this.escapeHTML(topic.icon)}</span>
