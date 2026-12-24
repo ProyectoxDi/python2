@@ -22,6 +22,21 @@ window.ACADEMIA.HOME = {
     }
 
 
+    const migrationPreview = window.ACADEMIA.PROGRESS.getLocalMigrationPreview();
+    const migrationNotice = migrationPreview.hasLocalProgress
+      ? `
+        <section class="card local-progress-migration" aria-labelledby="local-migration-title">
+          <h2 id="local-migration-title">Progreso guardado en este dispositivo</h2>
+          <p>Encontramos ${migrationPreview.attempts} intentos en ${migrationPreview.challenges} retos
+            (${migrationPreview.solved} aprobados) que todavía no están vinculados a esta cuenta.</p>
+          <p>Puedes incorporarlos a tu cuenta. El progreso original de este dispositivo no se eliminará.</p>
+          <button class="btn btn-primary" id="migrate-local-progress" type="button">
+            Incorporar mi progreso
+          </button>
+        </section>
+      `
+      : "";
+
     app.innerHTML = `
 
       <div class="app-container">
@@ -53,6 +68,7 @@ window.ACADEMIA.HOME = {
 
         </header>
 
+        ${migrationNotice}
 
         <main class="main-content">
 
@@ -292,7 +308,37 @@ window.ACADEMIA.HOME = {
 
     });
 
+    const migrateButton = document.getElementById("migrate-local-progress");
+    if (migrateButton) {
+      migrateButton.addEventListener("click", function () {
+        const preview = window.ACADEMIA.PROGRESS.getLocalMigrationPreview();
+        const confirmed = window.confirm(
+          "¿Deseas incorporar " + preview.attempts + " intentos de " +
+          preview.challenges + " retos a esta cuenta? El progreso original del dispositivo se conservará."
+        );
+        if (!confirmed) return;
 
+        migrateButton.disabled = true;
+        try {
+          const result = window.ACADEMIA.PROGRESS.migrateLocalProgressToCurrentAccount();
+          if (result.migrated) {
+            window.alert(
+              "Se incorporaron " + result.attempts +
+              " intentos y se consolidó el progreso de " + result.challenges +
+              " retos. El progreso original permanece en este dispositivo. La sincronización remota continuará en segundo plano."
+            );
+            window.ACADEMIA.HOME.render();
+            if (window.ACADEMIA.SYNC) window.ACADEMIA.SYNC.schedule();
+          } else {
+            window.alert("No se encontró progreso local pendiente para incorporar.");
+            window.ACADEMIA.HOME.render();
+          }
+        } catch (error) {
+          window.alert(error.message || "No se pudo incorporar el progreso local.");
+          migrateButton.disabled = false;
+        }
+      });
+    }
 
   }
 
