@@ -1072,3 +1072,50 @@ form.editor-console-input {
     font-size: 11px;
   }
 }
+
+
+/* Editor compacto: metadatos, acordeones y áreas de trabajo. */
+.editor-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:12px; }
+.editor-heading .back-link { margin:0; }
+.editor-heading h1 { margin:0; font-size:23px; }
+.editor-toolbar { gap:10px; margin-bottom:12px; padding:9px 12px; border-radius:9px; }
+.editor-toolbar-icon { width:34px; height:34px; font-size:18px; }
+.editor-toolbar-info { gap:9px; }
+.editor-toolbar-info strong { margin-bottom:2px; font-size:13px; }
+.editor-toolbar-info span { font-size:11px; }
+.editor-toolbar-actions { gap:5px; }
+.editor-tool-button { min-height:31px; padding:6px 9px; }
+.editor-challenge-information { grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-bottom:12px; }
+.editor-challenge-card { padding:0; border-radius:9px; }
+.editor-challenge-accordion > summary { display:flex; align-items:center; gap:9px; min-height:44px; padding:10px 12px; color:#1e293b; font-size:13px; cursor:pointer; list-style:none; }
+.editor-challenge-accordion > summary::-webkit-details-marker { display:none; }
+.editor-challenge-accordion > summary::after { content:"+"; margin-left:auto; color:#2563eb; font-size:19px; font-weight:700; }
+.editor-challenge-accordion[open] > summary::after { content:"−"; }
+.editor-challenge-accordion > summary strong { font-weight:750; }
+.editor-challenge-accordion > .editor-challenge-statement,
+.editor-challenge-accordion > .editor-challenge-instructions,
+.editor-challenge-accordion > .editor-challenge-hints { margin:0; padding:0 13px 12px; color:#475569; font-size:13px; line-height:1.6; }
+.editor-challenge-accordion > .editor-challenge-instructions { padding-left:34px; }
+.editor-challenge-hint + .editor-challenge-hint { margin-top:9px; }
+.editor-challenge-hint strong { display:block; margin-bottom:3px; }
+.editor-challenge-hint p { margin:0; }
+.editor-workspace-layout { gap:12px; margin-bottom:12px; min-height:430px; }
+.editor-panel { min-height:430px; border-radius:9px; }
+.editor-panel-header { min-height:43px; padding:8px 12px; }
+.editor-blockly-container, #blockly-workspace, .editor-code-container { min-height:370px; }
+.editor-code { padding:14px; line-height:1.65; }
+.editor-console-panel { margin-bottom:10px; border-radius:9px; }
+.editor-console-header { min-height:48px; padding:8px 12px; }
+.editor-console-output { min-height:125px; max-height:280px; padding:12px; }
+.editor-status { min-height:32px; margin-bottom:8px; padding:7px 10px; }
+@media (max-width:1050px) {
+ .editor-challenge-information { grid-template-columns:1fr; }
+ .editor-workspace-layout { min-height:0; }
+ .editor-panel { min-height:390px; }
+}
+@media (max-width:600px) {
+ .editor-heading { align-items:flex-start; flex-direction:column; }
+ .editor-heading h1 { font-size:21px; }
+ .editor-toolbar { padding:9px; }
+ .editor-toolbar-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+}
