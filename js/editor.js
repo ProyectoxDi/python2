@@ -354,6 +354,16 @@ window.ACADEMIA.EDITOR = {
     this.currentChallengeId = challengeId;
     this.currentProgressAttemptId = null;
 
+    if (this.currentProgressAttemptId && window.ACADEMIA.PROGRESS) {
+      window.ACADEMIA.PROGRESS.completeAttempt(this.currentProgressAttemptId, {
+        executionStatus: "cancelled",
+        evaluationStatus: "interrupted",
+        passed: false,
+        error: "La ejecución se interrumpió al salir del editor."
+      });
+      this.currentProgressAttemptId = null;
+    }
+
     this.isExecuting = false;
     this.isBlocklyReady = false;
     this.isPythonCodeValid = false;
@@ -2287,6 +2297,7 @@ window.ACADEMIA.EDITOR = {
           passed: false,
           error: errorMessage || "Motor de evaluación no disponible."
         });
+        this.currentProgressAttemptId = null;
       }
       return;
     }
@@ -2301,6 +2312,7 @@ window.ACADEMIA.EDITOR = {
             passed: false,
             error: "El reto no tiene criterios de evaluación registrados."
           });
+          this.currentProgressAttemptId = null;
         }
         return;
       }
@@ -2331,6 +2343,7 @@ window.ACADEMIA.EDITOR = {
           passed: evaluation.passed === true,
           error: errorMessage || null
         });
+        this.currentProgressAttemptId = null;
       }
 
       if (evaluation.passed === true) this.showNextChallengeAction();
@@ -2344,6 +2357,7 @@ window.ACADEMIA.EDITOR = {
           passed: false,
           error: error.message || String(error)
         });
+        this.currentProgressAttemptId = null;
       }
       return null;
     }
