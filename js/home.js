@@ -42,9 +42,6 @@ window.ACADEMIA.HOME = {
 
             </div>
 
-            <span class="tag">
-              Aprende programación
-            </span>
 
           </div>
 
@@ -89,11 +86,6 @@ window.ACADEMIA.HOME = {
                   Comenzar aprendizaje
                 </button>
 
-                <button
-                  class="btn btn-secondary"
-                  id="about-button"
-                >
-                  Conocer la academia
                 </button>
 
               </div>
@@ -258,43 +250,6 @@ window.ACADEMIA.HOME = {
           </section>
 
 
-          <!-- INFORMACIÓN CURRICULAR -->
-
-          <section class="home-progress">
-
-            <div class="progress-content">
-
-              <div>
-
-                <span class="section-label">
-                  TU PRÓXIMO DESAFÍO
-                </span>
-
-                <h2>
-                  30 temas para descubrir
-                  el mundo de Python
-                </h2>
-
-                <p>
-                  Una ruta de aprendizaje con
-                  300 desafíos diseñados para desarrollar
-                  tus habilidades de programación.
-                </p>
-
-              </div>
-
-
-              <div class="progress-number">
-
-                <strong>30</strong>
-
-                <span>TEMAS</span>
-
-              </div>
-
-            </div>
-
-          </section>
 
 
         </main>
@@ -324,8 +279,7 @@ window.ACADEMIA.HOME = {
     const startButton =
       document.getElementById("start-button");
 
-    const aboutButton =
-      document.getElementById("about-button");
+
 
 
     startButton.addEventListener("click", function () {
