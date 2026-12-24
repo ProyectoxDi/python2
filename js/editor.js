@@ -98,10 +98,7 @@ window.ACADEMIA.EDITOR = {
 
   updateExecutionButton: function () {
 
-    const buttons = [
-      document.getElementById("editor-finish"),
-      document.getElementById("editor-run-inline")
-    ].filter(Boolean);
+    const buttons = [document.getElementById("editor-run-inline")].filter(Boolean);
 
     if (!buttons.length) return;
 
@@ -118,8 +115,7 @@ window.ACADEMIA.EDITOR = {
         button.title = "Interrumpir la ejecución de Python";
       } else {
         button.disabled = !ready;
-        button.textContent = button.id === "editor-run-inline"
-          ? "▶ Ejecutar" : "▶ Ejecutar programa";
+        button.textContent = "▶ Ejecutar";
         button.title = button.disabled
           ? "El editor, el código Python o el motor todavía no están disponibles."
           : "Ejecutar el programa Python";
@@ -272,29 +268,17 @@ window.ACADEMIA.EDITOR = {
         "editor-challenge-statement"
       );
 
-    const instructionsElement =
-      document.getElementById(
-        "editor-challenge-instructions"
-      );
-
-    if (
-      !statementElement ||
-      !instructionsElement
-    ) {
-      return;
-    }
+    const instructionsElement = document.getElementById("editor-challenge-instructions");
+    const hintsElement = document.getElementById("editor-challenge-hints");
+    if (!statementElement || !instructionsElement || !hintsElement) return;
 
     if (!challenge) {
 
       statementElement.textContent =
         "No se pudo recuperar el enunciado de este reto.";
 
-      instructionsElement.innerHTML = `
-        <li>
-          Regresa a la presentación del reto
-          y vuelve a ingresar al editor.
-        </li>
-      `;
+      instructionsElement.innerHTML = "<li>No se pudieron recuperar las instrucciones del reto.</li>";
+      hintsElement.textContent = "No se pudieron recuperar las pistas del reto.";
 
       console.warn(
         "No se encontró el reto:",
@@ -327,14 +311,13 @@ window.ACADEMIA.EDITOR = {
 
     }
 
-    instructionsElement.innerHTML =
-      instructions.map(instruction => `
-
-        <li>
-          ${this.escapeHTML(instruction)}
-        </li>
-
-      `).join("");
+    instructionsElement.innerHTML = instructions.length
+      ? instructions.map(instruction => `<li>${this.escapeHTML(instruction)}</li>`).join("")
+      : "<li>Este reto todavía no tiene instrucciones registradas.</li>";
+    const hints = Array.isArray(challenge.hints) ? challenge.hints : [];
+    hintsElement.innerHTML = hints.length
+      ? hints.map((hint, index) => `<div class="editor-challenge-hint"><strong>Pista ${index + 1}</strong><p>${this.escapeHTML(hint)}</p></div>`).join("")
+      : "<p>Este reto todavía no tiene pistas registradas.</p>";
 
   },
 
@@ -428,37 +411,44 @@ window.ACADEMIA.EDITOR = {
 
     if (!app) return;
 
+    const challengeManager = window.ACADEMIA.CHALLENGE_MANAGER;
+    const topicChallenges = challengeManager.getChallengesByTopic(topicId)
+      .sort((left, right) => Number(left.number) - Number(right.number));
+    const progressStepsHTML = topicChallenges.map((item, index) => {
+      const state = window.ACADEMIA.PROGRESS
+        ? window.ACADEMIA.PROGRESS.getVisualState(topicId, item.id)
+        : { color: "gray", attempts: 0 };
+      const isCurrent = Number(item.id) === Number(challengeId);
+      const statusLabel = state.color === "green" ? "Resuelto"
+        : state.color === "yellow" ? "Resuelto con varios intentos"
+        : state.color === "red" ? "Pendiente" : "Sin intentar";
+      return `<button type="button" class="challenge-progress-step ${state.color} ${isCurrent ? "current" : ""}"
+        data-progress-challenge="${this.escapeHTML(item.id)}"
+        data-progress-level="${this.escapeHTML(item.levelId)}"
+        title="Reto ${index + 1}: ${statusLabel} · ${state.attempts} intentos"
+        aria-label="Abrir reto ${index + 1}: ${statusLabel}" aria-pressed="${isCurrent}">
+        ${state.color === "green" ? "✓" : String(index + 1)}
+      </button>`;
+    }).join("");
+    const progressPanelHTML = `<section class="challenge-progress-panel" aria-label="Progreso de los retos del tema">
+      <div class="challenge-progress-heading">
+        <strong>Tu avance</strong>
+        <span>Reto ${this.escapeHTML(this.getCurrentChallenge()?.number ?? challengeId)} de ${topicChallenges.length}</span>
+      </div>
+      <div class="challenge-progress-steps">${progressStepsHTML}</div>
+    </section>`;
+
     app.innerHTML = `
 
       <div class="app-container">
 
-        ${academy.renderHeader()}
+        ${academy.renderHeader(progressPanelHTML)}
 
         <main class="main-content editor-page">
 
           <div class="editor-heading">
-
-            <button
-              class="back-link"
-              id="editor-back-challenge"
-              type="button"
-            >
-              ← Volver a temas
-            </button>
-
-            <span class="section-label">
-              ACADEMIA PYTHON · ENTORNO DE PROGRAMACIÓN
-            </span>
-
-            <h1>
-              Construye tu programa
-            </h1>
-
-            <p>
-              Organiza los bloques y observa cómo se convierten
-              automáticamente en código Python.
-            </p>
-
+            <button class="back-link" id="editor-back-challenge" type="button">← Volver a temas</button>
+            <h1>Construye tu programa</h1>
           </div>
 
 
@@ -526,55 +516,19 @@ window.ACADEMIA.EDITOR = {
           </section>
 
 
-          <section class="editor-challenge-information">
-
-            <article class="editor-challenge-card">
-
-              <div class="editor-challenge-card-header">
-
-                <span class="editor-challenge-icon">
-                  📘
-                </span>
-
-                <h2>Enunciado</h2>
-
-              </div>
-
-              <p
-                class="editor-challenge-statement"
-                id="editor-challenge-statement"
-              >
-                Cargando enunciado...
-              </p>
-
-            </article>
-
-
-            <article class="editor-challenge-card">
-
-              <div class="editor-challenge-card-header">
-
-                <span class="editor-challenge-icon">
-                  📋
-                </span>
-
-                <h2>Instrucciones</h2>
-
-              </div>
-
-              <ol
-                class="editor-challenge-instructions"
-                id="editor-challenge-instructions"
-              >
-
-                <li>
-                  Cargando instrucciones...
-                </li>
-
-              </ol>
-
-            </article>
-
+          <section class="editor-challenge-information" aria-label="Información del reto">
+            <details class="editor-challenge-card editor-challenge-accordion">
+              <summary><span>📘</span><strong>Enunciado</strong></summary>
+              <p class="editor-challenge-statement" id="editor-challenge-statement">Cargando enunciado...</p>
+            </details>
+            <details class="editor-challenge-card editor-challenge-accordion">
+              <summary><span>📋</span><strong>Instrucciones</strong></summary>
+              <ol class="editor-challenge-instructions" id="editor-challenge-instructions"><li>Cargando instrucciones...</li></ol>
+            </details>
+            <details class="editor-challenge-card editor-challenge-accordion">
+              <summary><span>💡</span><strong>Pistas</strong></summary>
+              <div class="editor-challenge-hints" id="editor-challenge-hints">Cargando pistas...</div>
+            </details>
           </section>
 
 
@@ -729,28 +683,6 @@ window.ACADEMIA.EDITOR = {
 
           </div>
 
-
-          <div class="editor-bottom-actions">
-
-            <button
-              class="btn btn-secondary"
-              id="editor-return"
-              type="button"
-            >
-              ← Volver a temas
-            </button>
-
-            <button
-              class="btn btn-primary"
-              id="editor-finish"
-              type="button"
-              disabled
-              title="Preparando el motor Python..."
-            >
-              ▶ Ejecutar programa
-            </button>
-
-          </div>
 
         </main>
 
@@ -2905,13 +2837,7 @@ window.ACADEMIA.EDITOR = {
 
   bindNavigation: function (sessionId) {
 
-    const returnButton = document.getElementById(
-      "editor-return"
-    );
-
-    const backButton = document.getElementById(
-      "editor-back-challenge"
-    );
+    const backButton = document.getElementById("editor-back-challenge");
 
     const returnToChallenge = () => {
 
@@ -2943,15 +2869,6 @@ window.ACADEMIA.EDITOR = {
     };
 
 
-    if (returnButton) {
-
-      returnButton.addEventListener(
-        "click",
-        returnToChallenge
-      );
-
-    }
-
     if (backButton) {
 
       backButton.addEventListener(
@@ -2971,33 +2888,27 @@ window.ACADEMIA.EDITOR = {
       });
     }
 
-    const finishButton = document.getElementById(
-      "editor-finish"
-    );
-
-    if (finishButton) {
-
-      finishButton.addEventListener(
-        "click",
-        () => {
-
-          if (sessionId !== this.sessionId) return;
-
-          if (this.isExecuting) {
-
-            this.stopProgram();
-
-          } else {
-
-            this.runProgram();
-
-          }
-
+    const progressButtons = document.querySelectorAll("[data-progress-challenge]");
+    progressButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        if (sessionId !== this.sessionId) return;
+        const nextChallengeId = Number(button.dataset.progressChallenge);
+        const nextLevelId = Number(button.dataset.progressLevel);
+        if (nextChallengeId === Number(this.currentChallengeId)) return;
+        const hasBlocks = Boolean(this.workspace && this.workspace.getAllBlocks(false).some(block => !block.isShadow()));
+        if (this.isExecuting || hasBlocks) {
+          const message = this.isExecuting
+            ? "Hay un programa en ejecución. Al cambiar de reto se detendrá y se perderán los bloques. ¿Deseas continuar?"
+            : "Si cambias de reto se perderán los bloques actuales. ¿Deseas continuar?";
+          if (!window.confirm(message)) return;
         }
-      );
-
-    }
-
+        if (this.isExecuting) this.stopProgram();
+        const appController = window.ACADEMIA.APP;
+        if (appController && typeof appController.openChallenge === "function") {
+          appController.openChallenge(Number(this.currentTopicId), nextLevelId, nextChallengeId);
+        }
+      });
+    });
 
     const consoleClear = document.getElementById(
       "editor-console-clear"
