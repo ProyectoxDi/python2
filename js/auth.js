@@ -90,21 +90,23 @@ window.ACADEMIA.AUTH = (function () {
       },
     });
 
-    client.auth.onAuthStateChange(async (event, nextSession) => {
+    client.auth.onAuthStateChange((event, nextSession) => {
       if (event === "SIGNED_OUT" || !nextSession) {
         clearIdentity();
         if (window.ACADEMIA.APP) renderLogin();
         return;
       }
 
-      try {
-        await loadProfile(nextSession.user.id);
-      } catch (error) {
-        console.error("La sesión no tiene un perfil activo:", error);
-        await client.auth.signOut();
-        clearIdentity();
-        renderLogin("La cuenta no está habilitada. Contacta al administrador.");
-      }
+      // Evitar operaciones Supabase dentro del callback de Auth:
+      // su mutex interno puede bloquear llamadas asíncronas anidadas.
+      window.setTimeout(function () {
+        loadProfile(nextSession.user.id).catch(async function (error) {
+          console.error("La sesión no tiene un perfil activo:", error);
+          await client.auth.signOut();
+          clearIdentity();
+          renderLogin("La cuenta no está habilitada. Contacta al administrador.");
+        });
+      }, 0);
     });
 
     const { data, error } = await client.auth.getSession();
