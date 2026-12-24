@@ -371,13 +371,25 @@ window.ACADEMIA.PROGRESS = (function () {
           throw new Error("Existe un intento local con identificador inválido.");
         }
 
+        const topicId = Number(attempt.topicId);
+        const levelId = Number(attempt.levelId);
+        const challengeId = Number(attempt.challengeId);
+        const attemptNumber = Number(attempt.attemptNumber);
+        const startedAt = validDate(attempt.startedAt);
+        if (!Number.isInteger(topicId) || topicId < 1 ||
+            !Number.isInteger(levelId) || levelId < 1 ||
+            !Number.isInteger(challengeId) || challengeId < 1 ||
+            !Number.isInteger(attemptNumber) || attemptNumber < 1 || !startedAt) {
+          throw new Error("Existe un intento local con datos incompletos; no se sincronizará.");
+        }
+
         attempts.push({
           local_attempt_id: attempt.id,
-          topic_id: Number(attempt.topicId),
-          level_id: Number(attempt.levelId),
-          challenge_id: Number(attempt.challengeId),
-          attempt_number: Number(attempt.attemptNumber),
-          started_at: validDate(attempt.startedAt),
+          topic_id: topicId,
+          level_id: levelId,
+          challenge_id: challengeId,
+          attempt_number: attemptNumber,
+          started_at: startedAt,
           completed_at: validDate(attempt.completedAt),
           execution_status: String(attempt.executionStatus || "unknown"),
           evaluation_status: String(attempt.evaluationStatus || "unavailable"),
