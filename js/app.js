@@ -175,7 +175,10 @@ window.ACADEMIA.APP = {
 
   goTopics: function () {
 
-    if (this.state.currentScreen === "challenge" && window.ACADEMIA.PROGRESS) {
+    if (
+      (this.state.currentScreen === "challenge" || this.state.currentScreen === "editor") &&
+      window.ACADEMIA.PROGRESS
+    ) {
       window.ACADEMIA.PROGRESS.markAbandoned(
         this.state.topicId,
         this.state.challengeId
@@ -229,15 +232,20 @@ window.ACADEMIA.APP = {
       return;
     }
 
-    const progress = window.ACADEMIA.PROGRESS;
-    const nextChallenge = challenges.find(challenge =>
-      !progress || !progress.getRecord(topicId, challenge.id).passed
-    ) || challenges[0];
+    const firstChallenge = challenges.find(
+      challenge => Number(challenge.number) === 1
+    );
+
+    if (!firstChallenge) {
+      console.error("El tema no tiene registrado su reto número 1.");
+      this.goTopics();
+      return;
+    }
 
     this.openChallenge(
-      Number(nextChallenge.topicId),
-      Number(nextChallenge.levelId),
-      Number(nextChallenge.id)
+      Number(firstChallenge.topicId),
+      Number(firstChallenge.levelId),
+      Number(firstChallenge.id)
     );
 
   },
@@ -304,18 +312,23 @@ window.ACADEMIA.APP = {
   ) {
 
     const topic = window.ACADEMIA.TOPICS.find(
-      item => item.id === topicId
+      item => Number(item.id) === Number(topicId)
     );
 
     const level = window.ACADEMIA.ACADEMY.levels.find(
-      item => item.id === levelId
+      item => Number(item.id) === Number(levelId)
     );
 
-    const firstChallenge = ((levelId - 1) * 2) + 1;
+    const manager = window.ACADEMIA.CHALLENGE_MANAGER;
+    const challenge = manager && typeof manager.getChallenge === "function"
+      ? manager.getChallenge(topicId, challengeId)
+      : null;
 
-    const validChallenge =
-      challengeId === firstChallenge ||
-      challengeId === firstChallenge + 1;
+    const validChallenge = Boolean(
+      challenge &&
+      Number(challenge.topicId) === Number(topicId) &&
+      Number(challenge.levelId) === Number(levelId)
+    );
 
 
     if (!topic || !level || !validChallenge) {
@@ -329,7 +342,7 @@ window.ACADEMIA.APP = {
     }
 
     if (
-      this.state.currentScreen === "challenge" &&
+      (this.state.currentScreen === "challenge" || this.state.currentScreen === "editor") &&
       Number(this.state.topicId) === Number(topicId) &&
       Number(this.state.challengeId) !== Number(challengeId) &&
       window.ACADEMIA.PROGRESS
@@ -344,21 +357,27 @@ window.ACADEMIA.APP = {
 
     this.state = {
 
-      currentScreen: "challenge",
+      currentScreen: "editor",
 
-      topicId: topicId,
+      topicId: Number(topicId),
 
-      levelId: levelId,
+      levelId: Number(levelId),
 
-      challengeId: challengeId
+      challengeId: Number(challengeId)
 
     };
 
+    const editor = window.ACADEMIA.EDITOR;
+    if (!editor || typeof editor.initialize !== "function") {
+      console.error("El editor no está disponible.");
+      this.goTopics();
+      return;
+    }
 
-    window.ACADEMIA.ACADEMY.renderChallenge(
-      topicId,
-      levelId,
-      challengeId
+    editor.initialize(
+      Number(topicId),
+      Number(levelId),
+      Number(challengeId)
     );
 
     this.scrollToTop();
