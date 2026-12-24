@@ -816,7 +816,6 @@ window.ACADEMIA.ACADEMY = {
     }).join("");
 
     const safeTitle = this.escapeHTML(challenge.title);
-    const safeObjective = this.escapeHTML(challenge.objective);
     app.innerHTML = `
 
       <div class="app-container">
@@ -877,48 +876,6 @@ window.ACADEMIA.ACADEMY = {
 
               <div class="challenge-presentation-icon">
                 ${this.escapeHTML(topic.icon)}
-              </div>
-
-            </div>
-
-
-            <div class="challenge-objective">
-
-              <span class="presentation-icon">
-                🎯
-              </span>
-
-              <div>
-
-                <h2>
-                  Objetivo del reto
-                </h2>
-
-                <p>
-                  ${safeObjective}
-                </p>
-
-              </div>
-
-            </div>
-
-
-                        <div class="challenge-development-notice">
-
-              <span>💻</span>
-
-              <div>
-
-                <strong>
-                  Entorno de programación disponible
-                </strong>
-
-                <p>
-                  Cuando estés listo, abre el editor para
-                  construir tu solución utilizando bloques
-                  de programación y Python.
-                </p>
-
               </div>
 
             </div>
