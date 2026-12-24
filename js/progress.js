@@ -17,8 +17,19 @@ window.ACADEMIA.PROGRESS = (function () {
    * En una futura integración institucional solo será necesario
    * sustituir getStudentId() por el identificador autenticado.
    */
+  let customStudentIdProvider = null;
+  let temporaryStudentId = null;
+
   const identityProvider = {
     getStudentId: function () {
+      if (customStudentIdProvider) {
+        const authenticatedId = customStudentIdProvider();
+        if (typeof authenticatedId !== "string" || !authenticatedId.trim()) {
+          throw new Error("El proveedor de identidad devolvió un identificador inválido.");
+        }
+        return authenticatedId.trim();
+      }
+
       const key = "academia-python.local-student-id";
       let id = null;
 
@@ -29,8 +40,9 @@ window.ACADEMIA.PROGRESS = (function () {
           window.localStorage.setItem(key, id);
         }
       } catch (error) {
-        console.warn("No fue posible conservar la identidad local.", error);
-        id = "session-local";
+        console.warn("No fue posible conservar la identidad local; se usará una identidad temporal.", error);
+        if (!temporaryStudentId) temporaryStudentId = "session-" + createId();
+        id = temporaryStudentId;
       }
 
       return id;
@@ -50,20 +62,31 @@ window.ACADEMIA.PROGRESS = (function () {
   }
 
   function readStore() {
+    let raw;
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return createEmptyStore();
+      raw = window.localStorage.getItem(STORAGE_KEY);
+    } catch (error) {
+      console.error("No se pudo acceder al progreso local. Se bloquearán las escrituras para proteger los datos existentes.", error);
+      return null;
+    }
 
+    if (!raw) return createEmptyStore();
+
+    try {
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object" ||
+          Array.isArray(parsed) ||
           parsed.schemaVersion !== SCHEMA_VERSION ||
-          !parsed.students || typeof parsed.students !== "object") {
-        return createEmptyStore();
+          !parsed.students ||
+          typeof parsed.students !== "object" ||
+          Array.isArray(parsed.students)) {
+        console.error("El progreso local tiene un formato o versión no compatible. No se sobrescribirá.");
+        return null;
       }
       return parsed;
     } catch (error) {
-      console.warn("No se pudo leer el progreso local.", error);
-      return createEmptyStore();
+      console.error("El progreso local contiene datos ilegibles. Se conservará el contenido original sin sobrescribirlo.", error);
+      return null;
     }
   }
 
@@ -118,9 +141,15 @@ window.ACADEMIA.PROGRESS = (function () {
 
   function getRecord(topicId, challengeId) {
     const store = readStore();
+    if (!store) return createEmptyChallengeRecord(topicId, challengeId);
     const student = getStudent(store);
     const record = student.challenges[challengeKey(topicId, challengeId)];
-    return record ? JSON.parse(JSON.stringify(record)) : {
+    return record ? JSON.parse(JSON.stringify(record)) :
+      createEmptyChallengeRecord(topicId, challengeId);
+  }
+
+  function createEmptyChallengeRecord(topicId, challengeId) {
+    return {
       topicId: Number(topicId),
       challengeId: Number(challengeId),
       attempts: [],
@@ -144,6 +173,7 @@ window.ACADEMIA.PROGRESS = (function () {
 
   function startAttempt(topicId, levelId, challengeId, code) {
     const store = readStore();
+    if (!store) return null;
     const student = getStudent(store);
     const record = getChallengeRecord(student, topicId, challengeId);
     const attempt = {
@@ -174,12 +204,13 @@ window.ACADEMIA.PROGRESS = (function () {
       evaluationStatus: "pending",
       passed: false
     });
-    updateStudent(store, student);
+    if (!updateStudent(store, student)) return null;
     return attempt.id;
   }
 
   function completeAttempt(attemptId, result) {
     const store = readStore();
+    if (!store) return false;
     const student = getStudent(store);
     let found = null;
     let recordFound = null;
@@ -225,6 +256,7 @@ window.ACADEMIA.PROGRESS = (function () {
 
   function markAbandoned(topicId, challengeId) {
     const store = readStore();
+    if (!store) return false;
     const student = getStudent(store);
     const record = getChallengeRecord(student, topicId, challengeId);
     if (!record.passed && record.attempts.length > 0) {
@@ -250,12 +282,21 @@ window.ACADEMIA.PROGRESS = (function () {
 
   function getHistory() {
     const store = readStore();
+    if (!store) return [];
     const student = getStudent(store);
     return JSON.parse(JSON.stringify(student.history));
   }
 
+  function setStudentIdProvider(provider) {
+    if (provider !== null && typeof provider !== "function") {
+      throw new TypeError("El proveedor de identidad debe ser una función o null.");
+    }
+    customStudentIdProvider = provider;
+  }
+
   return {
     getStudentId: identityProvider.getStudentId,
+    setStudentIdProvider: setStudentIdProvider,
     getRecord: getRecord,
     getVisualState: getVisualState,
     startAttempt: startAttempt,
