@@ -83,7 +83,7 @@ window.ACADEMIA.SYNC = (function () {
           "challenge_attempts",
           "student_id, local_attempt_id, topic_id, level_id, challenge_id, attempt_number, started_at, completed_at, execution_status, evaluation_status, passed, error",
           studentId,
-          ["started_at"]
+          ["started_at", "local_attempt_id"]
         ),
         fetchAll(
           client,
