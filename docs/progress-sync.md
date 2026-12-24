@@ -19,6 +19,7 @@ La aplicación conserva actualmente el progreso en `academia-python.progress.v1`
 4. La aprobación es monotónica: `passed=true` nunca vuelve a `false` durante una fusión.
 5. `first_passed_at` conserva la fecha válida más antigua; `last_attempt_at`, la más reciente.
 6. El total de intentos se recalcula desde el conjunto conciliado; nunca se suman contadores locales y remotos a ciegas.
+7. Los triggers de PostgreSQL preservan la aprobación, el conteo y las fechas monotónicas incluso si dos dispositivos escriben en paralelo. Un intento ya completado conserva su resultado y su identidad.
 7. Si la lectura remota falla o expira la sesión, el progreso local permanece intacto y la sincronización queda pendiente.
 8. Un perfil local anónimo no se asigna automáticamente a una cuenta. La vinculación requiere sesión autenticada y migración explícita para evitar mezclar estudiantes de un mismo dispositivo.
 
@@ -30,6 +31,13 @@ La aplicación conserva actualmente el progreso en `academia-python.progress.v1`
 - Las credenciales privilegiadas nunca se incluyen en el frontend.
 - El progreso enviado desde el navegador es información declarada por el cliente, no una certificación inviolable. Las evaluaciones oficiales necesitarán validación del lado servidor.
 - El acceso docente/institucional se añadirá después mediante relaciones de aula y políticas específicas.
+
+## Implementación preparada y límites
+
+- `js/sync.js` descarga por páginas, concilia antes de subir y realiza upserts idempotentes por lotes.
+- Los intentos se sincronizan sin el campo `code`; el código fuente permanece exclusivamente en el navegador.
+- La sincronización se programa al entrar a la aplicación, al cambiar el progreso y al recuperar conexión. Los errores dejan los datos locales intactos y se reintentan posteriormente.
+- La migración explícita del progreso anónimo local a una cuenta autenticada todavía debe implementarse con una confirmación visible del usuario.
 
 ## Dependencias para activar la sincronización
 
