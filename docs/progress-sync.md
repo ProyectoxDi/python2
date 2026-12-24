@@ -42,7 +42,7 @@ La aplicación conserva actualmente el progreso en `academia-python.progress.v1`
 ## Dependencias para activar la sincronización
 
 - Crear el proyecto Supabase y aplicar esta migración.
-- Implementar autenticación y resolver username de forma segura.
-- Inyectar el UUID autenticado mediante el adaptador de identidad existente.
-- Implementar el exportador/conciliador local y las operaciones remotas idempotentes.
-- Probar migración, reintentos, sesiones vencidas, dos dispositivos y conflictos antes de activar sincronización automática.
+- Crear el proyecto Supabase, configurar las claves públicas y los secretos del servidor, y aplicar las migraciones en orden.
+- Desplegar las Edge Functions de autenticación y configurar el origen público exacto.
+- Implementar una pantalla de consentimiento para migrar el progreso anónimo local a la cuenta autenticada; no se vincula automáticamente.
+- Probar migración, reintentos, sesiones vencidas, dos dispositivos, concurrencia y conflictos en una instancia real antes de activar sincronización en producción.
