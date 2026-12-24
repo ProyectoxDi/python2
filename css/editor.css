@@ -1044,3 +1044,31 @@ form.editor-console-input {
 .evaluation-card-bar { display: flex; gap: 4px; margin-top: 10px; }
 .evaluation-card-bar span { flex: 1; height: 8px; border: 1px solid currentColor; }
 .evaluation-card-bar span.is-done { background: currentColor; }
+
+
+/* Acción principal accesible desde la cabecera del área de bloques. */
+.editor-panel-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.editor-run-inline {
+  min-height: 34px;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .editor-panel-header-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .editor-run-inline {
+    min-height: 32px;
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+}
