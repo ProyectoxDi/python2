@@ -162,3 +162,47 @@
   }
 
 }
+
+
+/* Alineación horizontal compartida entre cabecera y contenido de cada pantalla.
+   El catálogo define el margen de referencia: clamp(18px, 3vw, 48px). */
+:root {
+  --page-gutter: clamp(18px, 3vw, 48px);
+}
+
+.main-header {
+  padding-left: var(--page-gutter);
+  padding-right: var(--page-gutter);
+}
+
+.main-header .header-content {
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* La portada utiliza el mismo margen lateral que el catálogo. */
+.main-content:has(.home-hero) {
+  width: 100%;
+  max-width: none;
+  padding-left: var(--page-gutter);
+  padding-right: var(--page-gutter);
+}
+
+/* El editor conserva su ancho máximo, pero comienza desde el margen común. */
+.main-content:has(.editor-page) {
+  padding-left: var(--page-gutter);
+  padding-right: var(--page-gutter);
+}
+
+.main-content:has(.editor-page) .editor-page {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+@media (max-width: 768px) {
+  .main-header {
+    padding-left: var(--page-gutter);
+    padding-right: var(--page-gutter);
+  }
+}
