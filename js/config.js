@@ -49,5 +49,11 @@ window.ACADEMIA.CONFIG = {
     storage: "IndexedDB"
 
   }
+,
+
+  supabase: {
+    url: "",
+    anonKey: ""
+  }
 
 };
