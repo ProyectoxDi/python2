@@ -2279,11 +2279,31 @@ window.ACADEMIA.EDITOR = {
 
   showEvaluation: function (data, executionId, status, errorMessage) {
     const engine = window.ACADEMIA.EVALUATION_ENGINE;
-    if (!engine || !data) return;
+    if (!engine || !data) {
+      if (this.currentProgressAttemptId && window.ACADEMIA.PROGRESS) {
+        window.ACADEMIA.PROGRESS.completeAttempt(this.currentProgressAttemptId, {
+          executionStatus: status,
+          evaluationStatus: "unavailable",
+          passed: false,
+          error: errorMessage || "Motor de evaluación no disponible."
+        });
+      }
+      return;
+    }
 
     try {
       const { topicId, challengeId } = data.challenge;
-      if (!engine.hasCriteria(topicId, challengeId)) return;
+      if (!engine.hasCriteria(topicId, challengeId)) {
+        if (this.currentProgressAttemptId && window.ACADEMIA.PROGRESS) {
+          window.ACADEMIA.PROGRESS.completeAttempt(this.currentProgressAttemptId, {
+            executionStatus: status,
+            evaluationStatus: "unavailable",
+            passed: false,
+            error: "El reto no tiene criterios de evaluación registrados."
+          });
+        }
+        return;
+      }
 
       const evaluation = engine.evaluate({
         ...data,
