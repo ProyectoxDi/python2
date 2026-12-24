@@ -325,16 +325,6 @@ window.ACADEMIA.EDITOR = {
     this.currentChallengeId = challengeId;
     this.currentProgressAttemptId = null;
 
-    if (this.currentProgressAttemptId && window.ACADEMIA.PROGRESS) {
-      window.ACADEMIA.PROGRESS.completeAttempt(this.currentProgressAttemptId, {
-        executionStatus: "cancelled",
-        evaluationStatus: "interrupted",
-        passed: false,
-        error: "La ejecución se interrumpió al salir del editor."
-      });
-      this.currentProgressAttemptId = null;
-    }
-
     this.isExecuting = false;
     this.isBlocklyReady = false;
     this.isPythonCodeValid = false;
@@ -3045,7 +3035,44 @@ window.ACADEMIA.EDITOR = {
   dispose: function () {
 
     /*
-     * Invalidar primero la sesión y la ejecución.
+     * Cerrar cualquier intento que siga activo antes de invalidar
+     * la sesión. Así no quedan registros en estado running/pending
+     * cuando el estudiante sale o se reinicializa el editor.
+     */
+
+    if (this.currentProgressAttemptId) {
+
+      const progress = window.ACADEMIA &&
+        window.ACADEMIA.PROGRESS;
+
+      if (progress && typeof progress.completeAttempt === "function") {
+
+        try {
+
+          progress.completeAttempt(this.currentProgressAttemptId, {
+            executionStatus: "cancelled",
+            evaluationStatus: "interrupted",
+            passed: false,
+            error: "La ejecución se interrumpió al salir del editor."
+          });
+
+        } catch (error) {
+
+          console.error(
+            "No fue posible cerrar el intento de progreso activo:",
+            error
+          );
+
+        }
+
+      }
+
+      this.currentProgressAttemptId = null;
+
+    }
+
+    /*
+     * Invalidar después la sesión y la ejecución.
      */
 
     this.sessionId++;
