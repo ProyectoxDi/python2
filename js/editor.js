@@ -437,8 +437,7 @@ window.ACADEMIA.EDITOR = {
             type="button"
             aria-label="Volver a temas"
             data-tooltip="Volver a temas"
-            title="Volver a temas"
-          >
+                      >
             <span aria-hidden="true">←</span>
           </button>
           ${progressPanelHTML}
