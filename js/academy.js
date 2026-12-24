@@ -764,6 +764,13 @@ window.ACADEMIA.ACADEMY = {
 
           ${extraHeaderContent}
 
+          <button
+            class="header-auth-control"
+            id="auth-logout"
+            type="button"
+            title="Cerrar sesión"
+          >Cerrar sesión</button>
+
         </div>
 
       </header>
