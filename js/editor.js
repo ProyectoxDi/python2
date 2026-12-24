@@ -18,6 +18,7 @@ window.ACADEMIA.EDITOR = {
   currentTopicId: null,
   currentLevelId: null,
   currentChallengeId: null,
+  currentProgressAttemptId: null,
 
   resizeHandler: null,
 
@@ -358,6 +359,7 @@ window.ACADEMIA.EDITOR = {
     this.currentTopicId = topicId;
     this.currentLevelId = levelId;
     this.currentChallengeId = challengeId;
+    this.currentProgressAttemptId = null;
 
     this.isExecuting = false;
     this.isBlocklyReady = false;
@@ -2301,9 +2303,57 @@ window.ACADEMIA.EDITOR = {
       const { title, message, guidance } = evaluation.feedback;
 
       this.appendEvaluationCard(type, title, message, guidance, evaluation.summary);
+
+      if (this.currentProgressAttemptId && window.ACADEMIA.PROGRESS) {
+        window.ACADEMIA.PROGRESS.completeAttempt(this.currentProgressAttemptId, {
+          executionStatus: status,
+          evaluationStatus: evaluation.status,
+          passed: evaluation.passed === true,
+          error: errorMessage || null
+        });
+      }
+
+      if (evaluation.passed === true) this.showNextChallengeAction();
+      return evaluation;
     } catch (error) {
       console.error("ERROR AL EVALUAR EL RETO:", error);
+      if (this.currentProgressAttemptId && window.ACADEMIA.PROGRESS) {
+        window.ACADEMIA.PROGRESS.completeAttempt(this.currentProgressAttemptId, {
+          executionStatus: status,
+          evaluationStatus: "error",
+          passed: false,
+          error: error.message || String(error)
+        });
+      }
+      return null;
     }
+  },
+
+  showNextChallengeAction: function () {
+    const output = document.getElementById("editor-console-output");
+    if (!output || output.querySelector("[data-next-challenge]")) return;
+
+    const manager = window.ACADEMIA.CHALLENGE_MANAGER;
+    const challenges = manager && manager.getChallengesByTopic
+      ? manager.getChallengesByTopic(this.currentTopicId) : [];
+    const ordered = [...challenges].sort((a, b) => Number(a.number) - Number(b.number));
+    const index = ordered.findIndex(item => Number(item.id) === Number(this.currentChallengeId));
+    const next = index >= 0 ? ordered[index + 1] : null;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-primary evaluation-next-button";
+    button.dataset.nextChallenge = "true";
+    button.textContent = next ? "Siguiente reto →" : "Volver a los temas";
+    button.addEventListener("click", function () {
+      if (next) {
+        window.ACADEMIA.APP.openChallenge(Number(next.topicId), Number(next.levelId), Number(next.id));
+      } else {
+        window.ACADEMIA.APP.goTopics();
+      }
+    });
+    output.appendChild(button);
+    output.scrollTop = output.scrollHeight;
   },
 
 
@@ -2544,6 +2594,14 @@ window.ACADEMIA.EDITOR = {
 
 
     this.isExecuting = true;
+
+    this.currentProgressAttemptId = null;
+    if (window.ACADEMIA.PROGRESS &&
+        typeof window.ACADEMIA.PROGRESS.startAttempt === "function") {
+      this.currentProgressAttemptId = window.ACADEMIA.PROGRESS.startAttempt(
+        this.currentTopicId, this.currentLevelId, this.currentChallengeId, code
+      );
+    }
 
     if (this.pendingInputCancel) {
 
