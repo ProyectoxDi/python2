@@ -32,7 +32,7 @@ No acepta un rol enviado por el cliente.
 
 1. Crear el proyecto Supabase.
 2. Aplicar primero `20261224000100_progress_sync.sql` y luego `20261224000200_user_profiles.sql`.
-3. Configurar en el frontend `ACADEMIA.CONFIG.supabase.url` y `anonKey`. La clave anon/public es la única clave que puede estar en el navegador.
+3. Configurar en el frontend `ACADEMIA.CONFIG.supabase.url` y `anonKey`. La publishable key (`sb_publishable_...`) es la única clave de API que puede estar en el navegador. Nunca uses la secret/service_role key en el frontend.
 4. Configurar los secretos de Edge Functions: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` y `APP_ORIGIN`.
    - `APP_ORIGIN` debe ser el origen público exacto de la aplicación (por ejemplo, `https://academia.example.com`), sin ruta ni barra final. Las funciones rechazan solicitudes si el secreto falta o el encabezado `Origin` no coincide exactamente.
 5. Conservar `supabase/config.toml`: `username-login` debe aceptar llamadas sin sesión previa (`verify_jwt = false`) y `admin-create-user` debe exigir JWT (`verify_jwt = true`). Desplegar ambas funciones respetando esta configuración.
@@ -42,6 +42,6 @@ No acepta un rol enviado por el cliente.
 
 ## Estado y limitaciones
 
-El código fuente contiene la integración preparada, pero las migraciones no se han aplicado a una instancia real y las Edge Functions no se han desplegado. No hay credenciales de proyecto configuradas en el repositorio. Hasta completar esos pasos, el acceso permanecerá cerrado deliberadamente.
+Las dos migraciones SQL (`20261224000100_progress_sync.sql` y `20261224000200_user_profiles.sql`) ya se aplicaron y verificaron en el proyecto Supabase PythonNeurobot. Las Edge Functions aún no se han desplegado y sus secretos todavía deben configurarse. El acceso remoto permanecerá cerrado hasta completar y probar esos pasos.
 
 La primera versión no implementa todavía panel visual de administración, recuperación autónoma de contraseña, invitaciones docentes ni asignación de aulas. El endpoint de alta está limitado a cuentas de estudiante. Estas funciones corresponden a los bloques de roles y gestión institucional.
