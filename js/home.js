@@ -68,9 +68,9 @@ window.ACADEMIA.HOME = {
 
         </header>
 
-        ${migrationNotice}
-
         <main class="main-content">
+
+          ${migrationNotice}
 
 
           <!-- PORTADA -->
