@@ -553,6 +553,171 @@ window.ACADEMIA.PROGRESS = (function () {
     return updateStudent(store, student);
   }
 
+  function getLocalStudentId() {
+    try {
+      const id = window.localStorage.getItem("academia-python.local-student-id");
+      return typeof id === "string" && id ? id : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function getLocalMigrationPreview() {
+    const localId = getLocalStudentId();
+    if (!localId) return { hasLocalProgress: false, attempts: 0, challenges: 0, solved: 0 };
+
+    let currentId;
+    try {
+      currentId = identityProvider.getStudentId();
+    } catch (error) {
+      return { hasLocalProgress: false, attempts: 0, challenges: 0, solved: 0 };
+    }
+    if (currentId === localId) {
+      return { hasLocalProgress: false, attempts: 0, challenges: 0, solved: 0 };
+    }
+
+    const store = readStore();
+    if (!store || !Object.prototype.hasOwnProperty.call(store.students, localId)) {
+      return { hasLocalProgress: false, attempts: 0, challenges: 0, solved: 0 };
+    }
+
+    const source = store.students[localId];
+    if (!source || typeof source !== "object" || !source.challenges ||
+        typeof source.challenges !== "object" || !Array.isArray(source.history)) {
+      console.error("El progreso local no tiene un formato compatible para migración.");
+      return { hasLocalProgress: false, attempts: 0, challenges: 0, solved: 0 };
+    }
+
+    const markerKey = "academia-python.local-migration.v1." + currentId;
+    try {
+      const migratedAt = window.localStorage.getItem(markerKey);
+      if (migratedAt && source.updatedAt &&
+          Date.parse(source.updatedAt) <= Date.parse(migratedAt)) {
+        return { hasLocalProgress: false, attempts: 0, challenges: 0, solved: 0 };
+      }
+    } catch (error) {
+      // Si no se puede leer el marcador, se mantiene visible la opción de migrar.
+    }
+
+    const records = Object.values(source.challenges);
+    const attempts = records.reduce((total, record) =>
+      total + (record && Array.isArray(record.attempts) ? record.attempts.length : 0), 0);
+    const solved = records.filter(record => record && record.passed === true).length;
+    return {
+      hasLocalProgress: attempts > 0 || solved > 0,
+      attempts,
+      challenges: records.length,
+      solved,
+      updatedAt: source.updatedAt || null
+    };
+  }
+
+  function migrateLocalProgressToCurrentAccount() {
+    if (!customStudentIdProvider) {
+      throw new Error("Inicia sesión antes de migrar el progreso local.");
+    }
+
+    const currentId = identityProvider.getStudentId();
+    const localId = getLocalStudentId();
+    if (!localId || localId === currentId) {
+      return { migrated: false, attempts: 0, challenges: 0 };
+    }
+
+    const store = readStore();
+    if (!store) throw new Error("No se puede leer el progreso local; no se modificará.");
+    if (!Object.prototype.hasOwnProperty.call(store.students, localId)) {
+      return { migrated: false, attempts: 0, challenges: 0 };
+    }
+
+    const source = store.students[localId];
+    if (!source || typeof source !== "object" || !source.challenges ||
+        typeof source.challenges !== "object" || !Array.isArray(source.history)) {
+      throw new Error("El progreso local no tiene un formato compatible; no se modificará.");
+    }
+
+    const target = getStudent(store);
+    let importedAttempts = 0;
+    let mergedChallenges = 0;
+
+    Object.keys(source.challenges).forEach(function (key) {
+      const sourceRecord = source.challenges[key];
+      if (!sourceRecord || typeof sourceRecord !== "object" ||
+          !Array.isArray(sourceRecord.attempts)) {
+        throw new Error("Un reto del progreso local está dañado; no se modificará.");
+      }
+
+      const targetRecord = getChallengeRecord(
+        target,
+        sourceRecord.topicId,
+        sourceRecord.challengeId
+      );
+      mergedChallenges += 1;
+
+      sourceRecord.attempts.forEach(function (sourceAttempt) {
+        if (!sourceAttempt || typeof sourceAttempt.id !== "string" || !sourceAttempt.id) {
+          throw new Error("Un intento local no tiene identificador válido; no se modificará.");
+        }
+        const exists = targetRecord.attempts.some(item => item && item.id === sourceAttempt.id);
+        if (!exists) {
+          targetRecord.attempts.push(JSON.parse(JSON.stringify(sourceAttempt)));
+          importedAttempts += 1;
+        }
+      });
+
+      targetRecord.passed = targetRecord.passed === true || sourceRecord.passed === true;
+      targetRecord.abandoned = targetRecord.passed
+        ? false
+        : targetRecord.abandoned === true || sourceRecord.abandoned === true;
+
+      const sourceFirst = validDate(sourceRecord.firstPassedAt);
+      const targetFirst = validDate(targetRecord.firstPassedAt);
+      if (sourceFirst && (!targetFirst || Date.parse(sourceFirst) < Date.parse(targetFirst))) {
+        targetRecord.firstPassedAt = sourceFirst;
+      }
+
+      const sourceLast = validDate(sourceRecord.lastAttemptAt);
+      const targetLast = validDate(targetRecord.lastAttemptAt);
+      if (sourceLast && (!targetLast || Date.parse(sourceLast) > Date.parse(targetLast))) {
+        targetRecord.lastAttemptAt = sourceLast;
+      }
+    });
+
+    source.history.forEach(function (entry) {
+      if (!entry || typeof entry.attemptId !== "string") return;
+      if (!target.history.some(item => item && item.attemptId === entry.attemptId)) {
+        target.history.push(JSON.parse(JSON.stringify(entry)));
+      }
+    });
+
+    Object.keys(target.challenges).forEach(function (key) {
+      const record = target.challenges[key];
+      record.attempts.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
+      record.attempts.forEach(function (attempt, index) {
+        attempt.attemptNumber = index + 1;
+        const history = target.history.find(item => item && item.attemptId === attempt.id);
+        if (history) history.attemptNumber = attempt.attemptNumber;
+      });
+    });
+
+    if (!updateStudent(store, target)) {
+      throw new Error("No se pudo guardar la migración. El progreso original se conserva.");
+    }
+
+    let markerSaved = false;
+    try {
+      window.localStorage.setItem(
+        "academia-python.local-migration.v1." + currentId,
+        source.updatedAt || new Date().toISOString()
+      );
+      markerSaved = true;
+    } catch (error) {
+      console.warn("La migración se guardó, pero no se pudo registrar su confirmación.", error);
+    }
+
+    requestSync();
+    return { migrated: true, attempts: importedAttempts, challenges: mergedChallenges, markerSaved };
+  }
+
   function setStudentIdProvider(provider) {
     if (provider !== null && typeof provider !== "function") {
       throw new TypeError("El proveedor de identidad debe ser una función o null.");
@@ -571,6 +736,8 @@ window.ACADEMIA.PROGRESS = (function () {
     getTopicSummary: getTopicSummary,
     getHistory: getHistory,
     getSyncSnapshot: getSyncSnapshot,
-    mergeRemoteSnapshot: mergeRemoteSnapshot
+    mergeRemoteSnapshot: mergeRemoteSnapshot,
+    getLocalMigrationPreview: getLocalMigrationPreview,
+    migrateLocalProgressToCurrentAccount: migrateLocalProgressToCurrentAccount
   };
 })();
