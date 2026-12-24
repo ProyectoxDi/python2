@@ -1132,3 +1132,9 @@ form.editor-console-input {
   .editor-heading { grid-template-columns:1fr; gap:8px; }
   .editor-heading .back-link { justify-self:start; }
 }
+
+
+/* Identidad del tema junto a los metadatos del reto. */
+.editor-heading-topic { display:flex; align-items:center; gap:9px; margin-bottom:4px; }
+.editor-heading-icon { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:#eff6ff; font-size:18px; }
+.editor-heading-meta { margin:0; }
