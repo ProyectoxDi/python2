@@ -67,6 +67,20 @@ window.ACADEMIA.AUTH = (function () {
       return false;
     }
 
+    if (!window.__ACADEMIA_AUTH_EVENTS_BOUND__) {
+      document.addEventListener("click", function (event) {
+        const button = event.target && event.target.closest
+          ? event.target.closest("#auth-logout")
+          : null;
+        if (button) {
+          signOut().catch(function (error) {
+            console.error("No se pudo cerrar la sesión:", error);
+          });
+        }
+      });
+      window.__ACADEMIA_AUTH_EVENTS_BOUND__ = true;
+    }
+
     const value = config();
     client = window.supabase.createClient(value.url, value.anonKey, {
       auth: {
@@ -237,6 +251,8 @@ window.ACADEMIA.AUTH = (function () {
     isAuthenticated,
     getProfile,
     renderLogin,
+    renderConfigurationError,
+    isConfigured,
     isInitialized: () => initialized,
   };
 })();
