@@ -13,6 +13,7 @@ window.ACADEMIA.AUTH = (function () {
   let session = null;
   let profile = null;
   let initialized = false;
+  let authGeneration = 0;
 
   function config() {
     return window.ACADEMIA.CONFIG &&
@@ -31,7 +32,7 @@ window.ACADEMIA.AUTH = (function () {
     );
   }
 
-  async function loadProfile(userId) {
+  async function loadProfile(userId, generation = authGeneration) {
     const { data, error } = await client
       .from("profiles")
       .select("id, username, display_name, role, status")
@@ -42,8 +43,16 @@ window.ACADEMIA.AUTH = (function () {
       throw new Error("La cuenta no está habilitada. Contacta al administrador.");
     }
 
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    const currentSession = sessionData && sessionData.session;
+    if (sessionError || !currentSession ||
+        currentSession.user.id !== userId ||
+        generation !== authGeneration) {
+      throw new Error("La sesión cambió durante la validación del perfil.");
+    }
+
     profile = data;
-    session = (await client.auth.getSession()).data.session;
+    session = currentSession;
     window.ACADEMIA.PROGRESS.setStudentIdProvider(() => {
       if (!profile || !profile.id) {
         throw new Error("No existe una identidad autenticada.");
@@ -54,6 +63,7 @@ window.ACADEMIA.AUTH = (function () {
   }
 
   function clearIdentity() {
+    authGeneration += 1;
     session = null;
     profile = null;
     window.ACADEMIA.PROGRESS.setStudentIdProvider(null);
@@ -99,10 +109,14 @@ window.ACADEMIA.AUTH = (function () {
 
       // Evitar operaciones Supabase dentro del callback de Auth:
       // su mutex interno puede bloquear llamadas asíncronas anidadas.
+      const generation = ++authGeneration;
       window.setTimeout(function () {
-        loadProfile(nextSession.user.id).catch(async function (error) {
+        loadProfile(nextSession.user.id, generation).catch(async function (error) {
+          // Una respuesta antigua nunca debe cerrar una sesión más reciente.
+          if (generation !== authGeneration) return;
           console.error("La sesión no tiene un perfil activo:", error);
           await client.auth.signOut();
+          if (generation !== authGeneration) return;
           clearIdentity();
           renderLogin("La cuenta no está habilitada. Contacta al administrador.");
         });
@@ -118,7 +132,7 @@ window.ACADEMIA.AUTH = (function () {
 
     if (data.session) {
       try {
-        await loadProfile(data.session.user.id);
+        await loadProfile(data.session.user.id, authGeneration);
         return true;
       } catch (profileError) {
         await client.auth.signOut();
@@ -154,7 +168,12 @@ window.ACADEMIA.AUTH = (function () {
     });
     if (error) throw new Error("No se pudo establecer la sesión.");
 
-    await loadProfile((await client.auth.getUser()).data.user.id);
+    const { data: userData, error: userError } = await client.auth.getUser();
+    if (userError || !userData || !userData.user) {
+      throw new Error("No se pudo verificar la identidad de la sesión.");
+    }
+
+    await loadProfile(userData.user.id, authGeneration);
     return profile;
   }
 
