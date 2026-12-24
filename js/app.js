@@ -321,6 +321,18 @@ window.ACADEMIA.APP = {
 
     }
 
+    if (
+      this.state.currentScreen === "challenge" &&
+      Number(this.state.topicId) === Number(topicId) &&
+      Number(this.state.challengeId) !== Number(challengeId) &&
+      window.ACADEMIA.PROGRESS
+    ) {
+      window.ACADEMIA.PROGRESS.markAbandoned(
+        this.state.topicId,
+        this.state.challengeId
+      );
+    }
+
     disposeEditorSessionIfNeeded();
 
     this.state = {
