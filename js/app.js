@@ -130,9 +130,16 @@ window.ACADEMIA.APP = {
     });
 
 
-    /* PANTALLA INICIAL */
+    /* ACCESO: la aplicación solo se abre con una sesión válida. */
 
-    this.goHome();
+    if (
+      window.ACADEMIA.AUTH &&
+      window.ACADEMIA.AUTH.isAuthenticated()
+    ) {
+      this.goHome();
+    } else {
+      window.ACADEMIA.AUTH.renderLogin();
+    }
 
 
     console.log("Aplicación iniciada correctamente.");
@@ -174,6 +181,11 @@ window.ACADEMIA.APP = {
      ======================================================== */
 
   goTopics: function () {
+
+    if (!window.ACADEMIA.AUTH || !window.ACADEMIA.AUTH.isAuthenticated()) {
+      window.ACADEMIA.AUTH.renderLogin();
+      return;
+    }
 
     if (
       (this.state.currentScreen === "challenge" || this.state.currentScreen === "editor") &&
