@@ -1,5 +1,26 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+function readKeyMap(name: string): string | null {
+  const raw = Deno.env.get(name);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return typeof parsed.default === "string" ? parsed.default : null;
+  } catch {
+    return null;
+  }
+}
+
+function getPublishableKey(): string | null {
+  return readKeyMap("SUPABASE_PUBLISHABLE_KEYS") ??
+    Deno.env.get("SUPABASE_ANON_KEY") ?? null;
+}
+
+function getSecretKey(): string | null {
+  return readKeyMap("SUPABASE_SECRET_KEYS") ??
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? null;
+}
+
 function corsHeaders(origin: string) {
   return {
     "Access-Control-Allow-Origin": origin,
@@ -30,8 +51,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return response({ error: "Solicitud no válida." }, 405, origin);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const anonKey = getPublishableKey();
+  const serviceRoleKey = getSecretKey();
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     return response({ error: "Servicio administrativo no configurado." }, 503, origin);
   }
