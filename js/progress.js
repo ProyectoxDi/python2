@@ -195,6 +195,13 @@ window.ACADEMIA.PROGRESS = (function () {
       color: attempts > 0 ? "red" : "gray", attempts: attempts };
   }
 
+  function requestSync() {
+    const sync = window.ACADEMIA.SYNC;
+    if (sync && typeof sync.schedule === "function") {
+      sync.schedule();
+    }
+  }
+
   function startAttempt(topicId, levelId, challengeId, code) {
     const store = readStore();
     if (!store) return null;
@@ -230,6 +237,7 @@ window.ACADEMIA.PROGRESS = (function () {
       passed: false
     });
     if (!updateStudent(store, student)) return null;
+    requestSync();
     return attempt.id;
   }
 
@@ -297,7 +305,9 @@ window.ACADEMIA.PROGRESS = (function () {
     history.passed = found.passed;
     history.error = found.error;
 
-    return updateStudent(store, studentFound);
+    const saved = updateStudent(store, studentFound);
+    if (saved) requestSync();
+    return saved;
   }
 
   function markAbandoned(topicId, challengeId) {
@@ -307,7 +317,9 @@ window.ACADEMIA.PROGRESS = (function () {
     const record = getChallengeRecord(student, topicId, challengeId);
     if (!record.passed && record.attempts.length > 0) {
       record.abandoned = true;
-      return updateStudent(store, student);
+      const saved = updateStudent(store, student);
+      if (saved) requestSync();
+      return saved;
     }
     return true;
   }
@@ -333,6 +345,202 @@ window.ACADEMIA.PROGRESS = (function () {
     return JSON.parse(JSON.stringify(student.history));
   }
 
+  function validDate(value) {
+    if (typeof value !== "string" || !value) return null;
+    const timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null;
+  }
+
+  function getSyncSnapshot() {
+    const store = readStore();
+    if (!store) throw new Error("No se puede leer el progreso local.");
+    const studentId = identityProvider.getStudentId();
+    const student = getStudent(store);
+    const attempts = [];
+    const progress = [];
+
+    Object.keys(student.challenges).forEach(function (key) {
+      const record = student.challenges[key];
+      if (!record || typeof record !== "object" || !Array.isArray(record.attempts)) {
+        throw new Error("Existe un registro local incompatible; no se sincronizará.");
+      }
+
+      record.attempts.forEach(function (attempt) {
+        if (!attempt || typeof attempt.id !== "string" ||
+            attempt.id.length < 1 || attempt.id.length > 160) {
+          throw new Error("Existe un intento local con identificador inválido.");
+        }
+
+        attempts.push({
+          local_attempt_id: attempt.id,
+          topic_id: Number(attempt.topicId),
+          level_id: Number(attempt.levelId),
+          challenge_id: Number(attempt.challengeId),
+          attempt_number: Number(attempt.attemptNumber),
+          started_at: validDate(attempt.startedAt),
+          completed_at: validDate(attempt.completedAt),
+          execution_status: String(attempt.executionStatus || "unknown"),
+          evaluation_status: String(attempt.evaluationStatus || "unavailable"),
+          passed: attempt.passed === true,
+          error: attempt.error ? String(attempt.error).slice(0, 2000) : null
+        });
+      });
+
+      progress.push({
+        topic_id: Number(record.topicId),
+        challenge_id: Number(record.challengeId),
+        passed: record.passed === true,
+        attempts_count: record.attempts.length,
+        first_passed_at: validDate(record.firstPassedAt),
+        last_attempt_at: validDate(record.lastAttemptAt),
+        local_updated_at: validDate(student.updatedAt) || new Date().toISOString()
+      });
+    });
+
+    return { studentId, attempts, progress };
+  }
+
+  function mergeRemoteSnapshot(snapshot) {
+    if (!snapshot || !Array.isArray(snapshot.attempts) || !Array.isArray(snapshot.progress)) {
+      throw new TypeError("La respuesta remota de progreso no tiene un formato válido.");
+    }
+
+    const studentId = identityProvider.getStudentId();
+    const store = readStore();
+    if (!store) return false;
+    const student = getStudent(store);
+
+    snapshot.attempts.forEach(function (remote) {
+      if (!remote || remote.student_id !== studentId ||
+          typeof remote.local_attempt_id !== "string" ||
+          !remote.local_attempt_id || remote.local_attempt_id.length > 160) {
+        throw new Error("La sincronización recibió un intento remoto no válido.");
+      }
+
+      const topicId = Number(remote.topic_id);
+      const levelId = Number(remote.level_id);
+      const challengeId = Number(remote.challenge_id);
+      const startedAt = validDate(remote.started_at);
+      const completedAt = validDate(remote.completed_at);
+      if (!Number.isInteger(topicId) || topicId < 1 ||
+          !Number.isInteger(levelId) || levelId < 1 ||
+          !Number.isInteger(challengeId) || challengeId < 1 || !startedAt) {
+        throw new Error("La sincronización recibió datos de intento incompletos.");
+      }
+
+      const record = getChallengeRecord(student, topicId, challengeId);
+      let attempt = record.attempts.find(item => item && item.id === remote.local_attempt_id);
+      if (!attempt) {
+        attempt = {
+          id: remote.local_attempt_id,
+          topicId,
+          levelId,
+          challengeId,
+          attemptNumber: Number(remote.attempt_number) || record.attempts.length + 1,
+          startedAt,
+          completedAt,
+          executionStatus: String(remote.execution_status || "unknown"),
+          evaluationStatus: String(remote.evaluation_status || "unavailable"),
+          passed: remote.passed === true,
+          error: remote.error ? String(remote.error).slice(0, 2000) : null,
+          code: ""
+        };
+        record.attempts.push(attempt);
+      } else {
+        const localCompleted = validDate(attempt.completedAt);
+        const remoteIsNewer = completedAt &&
+          (!localCompleted || Date.parse(completedAt) > Date.parse(localCompleted));
+        if (remoteIsNewer) {
+          attempt.completedAt = completedAt;
+          attempt.executionStatus = String(remote.execution_status || attempt.executionStatus || "unknown");
+          attempt.evaluationStatus = String(remote.evaluation_status || attempt.evaluationStatus || "unavailable");
+          attempt.error = remote.error ? String(remote.error).slice(0, 2000) : null;
+        }
+        attempt.passed = attempt.passed === true || remote.passed === true;
+        if (!attempt.startedAt) attempt.startedAt = startedAt;
+      }
+
+      if (attempt.passed) {
+        record.passed = true;
+        record.abandoned = false;
+        const passedAt = validDate(attempt.completedAt) || completedAt;
+        if (passedAt && (!record.firstPassedAt ||
+            Date.parse(passedAt) < Date.parse(record.firstPassedAt))) {
+          record.firstPassedAt = passedAt;
+        }
+      }
+
+      let history = student.history.find(item => item && item.attemptId === attempt.id);
+      if (!history) {
+        history = {
+          attemptId: attempt.id,
+          topicId,
+          levelId,
+          challengeId,
+          attemptNumber: attempt.attemptNumber,
+          startedAt: attempt.startedAt,
+          completedAt: attempt.completedAt,
+          executionStatus: attempt.executionStatus,
+          evaluationStatus: attempt.evaluationStatus,
+          passed: attempt.passed,
+          error: attempt.error
+        };
+        student.history.push(history);
+      } else {
+        history.completedAt = attempt.completedAt;
+        history.executionStatus = attempt.executionStatus;
+        history.evaluationStatus = attempt.evaluationStatus;
+        history.passed = attempt.passed === true || history.passed === true;
+        history.error = attempt.error;
+      }
+    });
+
+    snapshot.progress.forEach(function (remote) {
+      if (!remote || remote.student_id !== studentId) {
+        throw new Error("La sincronización recibió un resumen remoto no válido.");
+      }
+      const topicId = Number(remote.topic_id);
+      const challengeId = Number(remote.challenge_id);
+      if (!Number.isInteger(topicId) || topicId < 1 ||
+          !Number.isInteger(challengeId) || challengeId < 1) {
+        throw new Error("La sincronización recibió un resumen de reto incompleto.");
+      }
+
+      const record = getChallengeRecord(student, topicId, challengeId);
+      record.passed = record.passed === true || remote.passed === true;
+      const firstPassedAt = validDate(remote.first_passed_at);
+      const lastAttemptAt = validDate(remote.last_attempt_at);
+      if (firstPassedAt && (!record.firstPassedAt ||
+          Date.parse(firstPassedAt) < Date.parse(record.firstPassedAt))) {
+        record.firstPassedAt = firstPassedAt;
+      }
+      if (lastAttemptAt && (!record.lastAttemptAt ||
+          Date.parse(lastAttemptAt) > Date.parse(record.lastAttemptAt))) {
+        record.lastAttemptAt = lastAttemptAt;
+      }
+      if (record.passed) record.abandoned = false;
+    });
+
+    Object.keys(student.challenges).forEach(function (key) {
+      const record = student.challenges[key];
+      record.attempts.sort(function (a, b) {
+        return Date.parse(a.startedAt) - Date.parse(b.startedAt);
+      });
+      record.attempts.forEach(function (attempt, index) {
+        attempt.attemptNumber = index + 1;
+        const history = student.history.find(item => item && item.attemptId === attempt.id);
+        if (history) history.attemptNumber = attempt.attemptNumber;
+        const started = validDate(attempt.startedAt);
+        if (started && (!record.lastAttemptAt ||
+            Date.parse(started) > Date.parse(record.lastAttemptAt))) {
+          record.lastAttemptAt = started;
+        }
+      });
+    });
+
+    return updateStudent(store, student);
+  }
+
   function setStudentIdProvider(provider) {
     if (provider !== null && typeof provider !== "function") {
       throw new TypeError("El proveedor de identidad debe ser una función o null.");
@@ -349,6 +557,8 @@ window.ACADEMIA.PROGRESS = (function () {
     completeAttempt: completeAttempt,
     markAbandoned: markAbandoned,
     getTopicSummary: getTopicSummary,
-    getHistory: getHistory
+    getHistory: getHistory,
+    getSyncSnapshot: getSyncSnapshot,
+    mergeRemoteSnapshot: mergeRemoteSnapshot
   };
 })();
