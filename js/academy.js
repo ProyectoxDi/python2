@@ -806,11 +806,13 @@ window.ACADEMIA.ACADEMY = {
       const statusLabel = state.color === "green" ? "Resuelto"
         : state.color === "yellow" ? "Resuelto con varios intentos"
         : state.color === "red" ? "Pendiente" : "Sin intentar";
-      return `<span class="challenge-progress-step ${state.color} ${isCurrent ? "current" : ""}"
+      return `<button type="button" class="challenge-progress-step ${state.color} ${isCurrent ? "current" : ""}"
+        data-progress-challenge="${this.escapeHTML(item.id)}"
+        data-progress-level="${this.escapeHTML(item.levelId)}"
         title="Reto ${index + 1}: ${statusLabel} · ${state.attempts} intentos"
-        aria-label="Reto ${index + 1}: ${statusLabel}">
+        aria-label="Abrir reto ${index + 1}: ${statusLabel}" aria-pressed="${isCurrent}">
         ${state.color === "green" ? "✓" : String(index + 1)}
-      </span>`;
+      </button>`;
     }).join("");
 
     const safeTitle = this.escapeHTML(challenge.title);
