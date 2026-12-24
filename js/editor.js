@@ -98,40 +98,33 @@ window.ACADEMIA.EDITOR = {
 
   updateExecutionButton: function () {
 
-    const button = document.getElementById(
-      "editor-finish"
-    );
+    const buttons = [
+      document.getElementById("editor-finish"),
+      document.getElementById("editor-run-inline")
+    ].filter(Boolean);
 
-    if (!button) return;
+    if (!buttons.length) return;
 
-    const runtimeAvailable =
-      this.isRuntimeAvailable();
-
-    if (this.isExecuting) {
-
-      button.disabled = !runtimeAvailable;
-
-      button.textContent = "■ Detener programa";
-
-      button.title =
-        "Interrumpir la ejecución de Python";
-
-      return;
-
-    }
-
-    button.disabled = !(
-      this.isBlocklyReady &&
+    const runtimeAvailable = this.isRuntimeAvailable();
+    const ready = this.isBlocklyReady &&
       this.workspace &&
       this.isPythonCodeValid &&
-      runtimeAvailable
-    );
+      runtimeAvailable;
 
-    button.textContent = "▶ Ejecutar programa";
-
-    button.title = button.disabled
-      ? "El editor, el código Python o el motor todavía no están disponibles."
-      : "Ejecutar el programa Python";
+    buttons.forEach(button => {
+      if (this.isExecuting) {
+        button.disabled = !runtimeAvailable;
+        button.textContent = "■ Detener";
+        button.title = "Interrumpir la ejecución de Python";
+      } else {
+        button.disabled = !ready;
+        button.textContent = button.id === "editor-run-inline"
+          ? "▶ Ejecutar" : "▶ Ejecutar programa";
+        button.title = button.disabled
+          ? "El editor, el código Python o el motor todavía no están disponibles."
+          : "Ejecutar el programa Python";
+      }
+    });
 
   },
 
@@ -591,9 +584,16 @@ window.ACADEMIA.EDITOR = {
 
                 </div>
 
-                <span class="editor-panel-description">
-                  Arrastra y conecta
-                </span>
+                <div class="editor-panel-header-actions">
+                  <span class="editor-panel-description">Arrastra y conecta</span>
+                  <button
+                    class="editor-tool-button editor-run-inline"
+                    id="editor-run-inline"
+                    type="button"
+                    disabled
+                    title="Preparando el motor Python..."
+                  >▶ Ejecutar</button>
+                </div>
 
               </div>
 
@@ -727,7 +727,7 @@ window.ACADEMIA.EDITOR = {
               id="editor-return"
               type="button"
             >
-              ← Regresar al reto
+              ← Volver a temas
             </button>
 
             <button
@@ -2888,41 +2888,27 @@ window.ACADEMIA.EDITOR = {
 
       if (sessionId !== this.sessionId) return;
 
-      if (this.isExecuting) {
+      const hasBlocks = Boolean(
+        this.workspace &&
+        this.workspace.getAllBlocks(false).some(block => !block.isShadow())
+      );
+      const needsConfirmation = this.isExecuting || hasBlocks;
 
-        const confirmed = window.confirm(
-          "Hay un programa en ejecución. ¿Deseas detenerlo y salir del editor?"
-        );
-
-        if (!confirmed) return;
-
+      if (needsConfirmation) {
+        const message = this.isExecuting
+          ? "Hay un programa en ejecución. Al salir se detendrá y se perderán los bloques. ¿Deseas continuar?"
+          : "Si sales ahora se perderán los bloques de este reto. ¿Deseas volver a los temas?";
+        if (!window.confirm(message)) return;
       }
 
-      const topicId = this.currentTopicId;
-      const levelId = this.currentLevelId;
-      const challengeId = this.currentChallengeId;
+      if (this.isExecuting) this.stopProgram();
 
       const appController = window.ACADEMIA.APP;
-
-      if (
-        appController &&
-        typeof appController.openChallenge === "function"
-      ) {
-
-        appController.openChallenge(
-          topicId,
-          levelId,
-          challengeId
-        );
-
+      if (appController && typeof appController.goTopics === "function") {
+        appController.goTopics();
       } else {
-
         this.dispose();
-
-        console.error(
-          "No se encontró la función para regresar a la presentación del reto."
-        );
-
+        console.error("No se encontró la función para regresar a los temas.");
       }
 
     };
@@ -2946,6 +2932,15 @@ window.ACADEMIA.EDITOR = {
 
     }
 
+
+    const inlineRunButton = document.getElementById("editor-run-inline");
+    if (inlineRunButton) {
+      inlineRunButton.addEventListener("click", () => {
+        if (sessionId !== this.sessionId) return;
+        if (this.isExecuting) this.stopProgram();
+        else this.runProgram();
+      });
+    }
 
     const finishButton = document.getElementById(
       "editor-finish"
