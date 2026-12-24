@@ -229,7 +229,7 @@ window.ACADEMIA.ACADEMY = {
 
         ${this.renderHeader()}
 
-        <main class="main-content">
+        <main class="main-content catalog-main-content">
 
           <div class="page-heading">
 
@@ -826,12 +826,14 @@ window.ACADEMIA.ACADEMY = {
 
     const hintsHTML = Array.isArray(challenge.hints)
       ? challenge.hints.map((hint, index) => `
-          <details class="challenge-hint">
-            <summary>Pista ${index + 1}</summary>
+          <div class="challenge-hint-item">
+            <strong>Pista ${index + 1}</strong>
             <p>${this.escapeHTML(hint)}</p>
-          </details>
+          </div>
         `).join("")
       : "";
+
+
 
     const hasInstructions =
       Array.isArray(challenge.instructions) &&
@@ -846,17 +848,15 @@ window.ACADEMIA.ACADEMY = {
 
       <div class="app-container">
 
-        ${this.renderHeader()}
-
-        <main class="main-content">
-
-          <section class="challenge-progress-panel" aria-label="Progreso de los retos del tema">
+        ${this.renderHeader(`<section class="challenge-progress-panel" aria-label="Progreso de los retos del tema">
             <div class="challenge-progress-heading">
               <strong>Tu avance</strong>
               <span>Reto ${this.escapeHTML(challenge.number)} de ${topicChallenges.length}</span>
             </div>
             <div class="challenge-progress-steps">${progressStepsHTML}</div>
-          </section>
+          </section>`)}
+
+        <main class="main-content">
 
           <div class="challenge-breadcrumb">
 
@@ -957,27 +957,20 @@ window.ACADEMIA.ACADEMY = {
             </div>
 
 
-            <div class="challenge-hints">
-
-              <div class="hints-heading">
-
+            <details class="challenge-hints">
+              <summary class="hints-heading">
                 <span>💡</span>
-
-                <h2>
-                  Pistas
-                </h2>
-
+                <h2>Pistas</h2>
+              </summary>
+              <div class="challenge-hints-content">
+                ${hasHints
+                  ? hintsHTML
+                  : "<p>Este reto todavía no tiene pistas registradas.</p>"
+                }
               </div>
+            </details>
 
-              ${hasHints
-                ? hintsHTML
-                : "<p>Este reto todavía no tiene pistas registradas.</p>"
-              }
-
-            </div>
-
-
-            <div class="challenge-development-notice">
+                        <div class="challenge-development-notice">
 
               <span>💻</span>
 
@@ -1050,16 +1043,6 @@ window.ACADEMIA.ACADEMY = {
 
         window.ACADEMIA.APP.goTopics();
 
-      });
-
-    document.querySelectorAll(".challenge-hint")
-      .forEach(detail => {
-        detail.addEventListener("toggle", function () {
-          if (!this.open) return;
-          document.querySelectorAll(".challenge-hint").forEach(other => {
-            if (other !== this) other.open = false;
-          });
-        });
       });
 
     document.querySelectorAll("[data-progress-challenge]")
@@ -1156,7 +1139,7 @@ window.ACADEMIA.ACADEMY = {
      CABECERA REUTILIZABLE
      ======================================================== */
 
-  renderHeader: function () {
+  renderHeader: function (extraHeaderContent = "") {
 
     return `
 
@@ -1180,9 +1163,7 @@ window.ACADEMIA.ACADEMY = {
 
           </button>
 
-          <span class="tag">
-            Aprende programación
-          </span>
+          ${extraHeaderContent}
 
         </div>
 
