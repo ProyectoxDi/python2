@@ -102,7 +102,13 @@ window.ACADEMIA.PROGRESS = (function () {
 
   function getStudent(store) {
     const studentId = identityProvider.getStudentId();
-    if (!store.students[studentId]) {
+    if (typeof studentId !== "string" ||
+        !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(studentId) ||
+        ["constructor", "prototype", "toString", "valueOf", "hasOwnProperty"].includes(studentId)) {
+      throw new Error("El identificador del estudiante no es válido.");
+    }
+
+    if (!Object.prototype.hasOwnProperty.call(store.students, studentId)) {
       store.students[studentId] = {
         studentId: studentId,
         createdAt: new Date().toISOString(),
@@ -210,23 +216,32 @@ window.ACADEMIA.PROGRESS = (function () {
 
   function completeAttempt(attemptId, result) {
     const store = readStore();
-    if (!store) return false;
-    const student = getStudent(store);
+    if (!store || typeof attemptId !== "string" || !attemptId) return false;
+    let studentFound = null;
     let found = null;
     let recordFound = null;
 
-    Object.keys(student.challenges).some(function (key) {
-      const record = student.challenges[key];
-      const attempt = record.attempts.find(item => item.id === attemptId);
-      if (attempt) {
-        found = attempt;
-        recordFound = record;
-        return true;
+    Object.keys(store.students).some(function (studentId) {
+      const student = store.students[studentId];
+      if (!student || !student.challenges || typeof student.challenges !== "object") {
+        return false;
       }
-      return false;
+
+      return Object.keys(student.challenges).some(function (key) {
+        const record = student.challenges[key];
+        const attempts = record && Array.isArray(record.attempts) ? record.attempts : [];
+        const attempt = attempts.find(item => item && item.id === attemptId);
+        if (attempt) {
+          studentFound = student;
+          found = attempt;
+          recordFound = record;
+          return true;
+        }
+        return false;
+      });
     });
 
-    if (!found) return false;
+    if (!found || !studentFound) return false;
 
     const completedAt = new Date().toISOString();
     const data = result || {};
@@ -242,7 +257,9 @@ window.ACADEMIA.PROGRESS = (function () {
       recordFound.firstPassedAt = recordFound.firstPassedAt || completedAt;
     }
 
-    const history = student.history.find(item => item.attemptId === attemptId);
+    const history = Array.isArray(studentFound.history)
+      ? studentFound.history.find(item => item.attemptId === attemptId)
+      : null;
     if (history) {
       history.completedAt = completedAt;
       history.executionStatus = found.executionStatus;
@@ -251,7 +268,7 @@ window.ACADEMIA.PROGRESS = (function () {
       history.error = found.error;
     }
 
-    return updateStudent(store, student);
+    return updateStudent(store, studentFound);
   }
 
   function markAbandoned(topicId, challengeId) {
