@@ -69,6 +69,27 @@ function disposeEditorSessionIfNeeded() {
 
 
 /* ==========================================================
+   CONTROL DE ACCESO CENTRALIZADO
+   ========================================================== */
+
+function ensureAuthenticated() {
+  const auth = window.ACADEMIA.AUTH;
+
+  if (auth && typeof auth.isAuthenticated === "function" && auth.isAuthenticated()) {
+    return true;
+  }
+
+  if (auth && typeof auth.isConfigured === "function" && auth.isConfigured()) {
+    auth.renderLogin();
+  } else if (auth && typeof auth.renderConfigurationError === "function") {
+    auth.renderConfigurationError();
+  }
+
+  return false;
+}
+
+
+/* ==========================================================
    CONTROLADOR PRINCIPAL
    ========================================================== */
 
@@ -96,6 +117,8 @@ window.ACADEMIA.APP = {
      ======================================================== */
 
   initialize: function () {
+
+    if (!ensureAuthenticated()) return;
 
     console.log("====================================");
 
@@ -130,18 +153,7 @@ window.ACADEMIA.APP = {
     });
 
 
-    /* ACCESO: la aplicación solo se abre con una sesión válida. */
-
-    if (!window.ACADEMIA.AUTH || !window.ACADEMIA.AUTH.isConfigured()) {
-      window.ACADEMIA.AUTH.renderConfigurationError();
-      return;
-    }
-
-    if (window.ACADEMIA.AUTH.isAuthenticated()) {
-      this.goHome();
-    } else {
-      window.ACADEMIA.AUTH.renderLogin();
-    }
+    this.goHome();
 
 
     console.log("Aplicación iniciada correctamente.");
@@ -157,10 +169,7 @@ window.ACADEMIA.APP = {
 
   goHome: function () {
 
-    if (!window.ACADEMIA.AUTH || !window.ACADEMIA.AUTH.isAuthenticated()) {
-      window.ACADEMIA.AUTH.renderLogin();
-      return;
-    }
+    if (!ensureAuthenticated()) return;
 
     disposeEditorSessionIfNeeded();
 
@@ -189,10 +198,7 @@ window.ACADEMIA.APP = {
 
   goTopics: function () {
 
-    if (!window.ACADEMIA.AUTH || !window.ACADEMIA.AUTH.isAuthenticated()) {
-      window.ACADEMIA.AUTH.renderLogin();
-      return;
-    }
+    if (!ensureAuthenticated()) return;
 
     if (
       (this.state.currentScreen === "challenge" || this.state.currentScreen === "editor") &&
@@ -230,6 +236,8 @@ window.ACADEMIA.APP = {
      ======================================================== */
 
   openTopic: function (topicId) {
+
+    if (!ensureAuthenticated()) return;
 
     const topic = window.ACADEMIA.TOPICS.find(
       item => Number(item.id) === Number(topicId)
@@ -275,6 +283,8 @@ window.ACADEMIA.APP = {
      ======================================================== */
 
   openLevel: function (topicId, levelId) {
+
+    if (!ensureAuthenticated()) return;
 
     const topic = window.ACADEMIA.TOPICS.find(
       item => item.id === topicId
@@ -329,6 +339,8 @@ window.ACADEMIA.APP = {
     levelId,
     challengeId
   ) {
+
+    if (!ensureAuthenticated()) return;
 
     const topic = window.ACADEMIA.TOPICS.find(
       item => Number(item.id) === Number(topicId)
