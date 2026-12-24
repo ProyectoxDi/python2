@@ -23,13 +23,18 @@ window.ACADEMIA.HOME = {
 
 
     const migrationPreview = window.ACADEMIA.PROGRESS.getLocalMigrationPreview();
+    const currentProfile = window.ACADEMIA.AUTH.getProfile();
+    const migrationUsername = currentProfile && currentProfile.username
+      ? currentProfile.username
+      : "tu cuenta";
     const migrationNotice = migrationPreview.hasLocalProgress
       ? `
         <section class="card local-progress-migration" aria-labelledby="local-migration-title">
           <h2 id="local-migration-title">Progreso guardado en este dispositivo</h2>
           <p>Encontramos ${migrationPreview.attempts} intentos en ${migrationPreview.challenges} retos
             (${migrationPreview.solved} aprobados) que todavía no están vinculados a esta cuenta.</p>
-          <p>Puedes incorporarlos a tu cuenta. El progreso original de este dispositivo no se eliminará.</p>
+          <p>Cuenta de destino: <strong>@${migrationUsername}</strong>.</p>
+          <p>Verifica que esta sea la cuenta correcta. La incorporación combina ambos historiales y no tiene una función automática para deshacerla. El progreso original del dispositivo se conservará.</p>
           <button class="btn btn-primary" id="migrate-local-progress" type="button">
             Incorporar mi progreso
           </button>
@@ -314,7 +319,8 @@ window.ACADEMIA.HOME = {
         const preview = window.ACADEMIA.PROGRESS.getLocalMigrationPreview();
         const confirmed = window.confirm(
           "¿Deseas incorporar " + preview.attempts + " intentos de " +
-          preview.challenges + " retos a esta cuenta? El progreso original del dispositivo se conservará."
+          preview.challenges + " retos a @" + migrationUsername +
+          "? Verifica que esta sea tu cuenta. La combinación no se puede deshacer automáticamente; el progreso original del dispositivo se conservará."
         );
         if (!confirmed) return;
 
