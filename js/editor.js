@@ -433,7 +433,7 @@ window.ACADEMIA.EDITOR = {
               id="editor-back-challenge"
               type="button"
             >
-              ← Volver a la presentación del reto
+              ← Volver a temas
             </button>
 
             <span class="section-label">
