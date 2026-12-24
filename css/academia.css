@@ -2193,3 +2193,30 @@
     gap: 4px;
   }
 }
+
+
+/* Los indicadores son controles accesibles para volver a retos anteriores. */
+button.challenge-progress-step {
+  padding: 0;
+  width: 100%;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform 140ms ease;
+}
+
+button.challenge-progress-step:hover,
+button.challenge-progress-step:focus-visible {
+  transform: translateY(-2px);
+  outline: 2px solid var(--color-primary, #2563EB);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .challenge-progress-heading span {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--color-text-primary);
+  }
+}
