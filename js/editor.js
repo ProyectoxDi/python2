@@ -437,10 +437,13 @@ window.ACADEMIA.EDITOR = {
           <div class="editor-heading">
             <button class="back-link" id="editor-back-challenge" type="button">← Volver a temas</button>
             <div class="editor-heading-content">
-              <span class="editor-heading-meta">
-                TEMA ${this.escapeHTML(String(topic.id).padStart(2, "0"))}
-                · NIVEL ${this.escapeHTML(level.id)}
-              </span>
+              <div class="editor-heading-topic">
+                <span class="editor-heading-icon" aria-hidden="true">${this.escapeHTML(topic.icon)}</span>
+                <span class="editor-heading-meta">
+                  TEMA ${this.escapeHTML(String(topic.id).padStart(2, "0"))}
+                  · NIVEL ${this.escapeHTML(level.id)}
+                </span>
+              </div>
               <h1>${this.escapeHTML(this.getCurrentChallenge()?.title || "Reto " + challengeId)}</h1>
               <p>${this.escapeHTML(topic.name)}</p>
             </div>
@@ -3231,96 +3234,6 @@ window.ACADEMIA.EDITOR = {
   }
 
 };
-
-
-/* ==========================================================
-   CONECTAR EDITOR CON PRESENTACIÓN DEL RETO
-   ========================================================== */
-
-(function () {
-
-  const academy = window.ACADEMIA.ACADEMY;
-
-  if (!academy) return;
-
-  if (academy.__editorChallengeWrapperInstalled) return;
-
-  const originalRenderChallenge =
-    academy.renderChallenge;
-
-  /*
-   * H-03:
-   * No marcar el wrapper como instalado hasta comprobar
-   * que la función original existe y realizar el reemplazo.
-   */
-
-  if (typeof originalRenderChallenge !== "function") {
-
-    console.error(
-      "No se encontró academy.renderChallenge."
-    );
-
-    return;
-
-  }
-
-  const wrappedRenderChallenge = function (
-    topicId,
-    levelId,
-    challengeId
-  ) {
-
-    originalRenderChallenge.call(
-      this,
-      topicId,
-      levelId,
-      challengeId
-    );
-
-    const startButton = document.getElementById(
-      "start-programming"
-    );
-
-    if (!startButton) return;
-
-    startButton.disabled = false;
-
-    startButton.removeAttribute("title");
-
-    startButton.addEventListener(
-      "click",
-      function () {
-
-        window.ACADEMIA.EDITOR.initialize(
-          topicId,
-          levelId,
-          challengeId
-        );
-
-      }
-    );
-
-  };
-
-  academy.renderChallenge = wrappedRenderChallenge;
-
-  /*
-   * La marca se establece después de instalar
-   * correctamente el wrapper.
-   */
-
-  academy.__editorChallengeWrapperInstalled =
-    academy.renderChallenge === wrappedRenderChallenge;
-
-  if (!academy.__editorChallengeWrapperInstalled) {
-
-    console.error(
-      "No fue posible instalar el enlace entre la presentación del reto y el editor."
-    );
-
-  }
-
-})();
 
 
 /* ==========================================================
