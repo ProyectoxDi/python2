@@ -274,6 +274,7 @@ window.ACADEMIA.AUTH = (function () {
     renderLogin,
     renderConfigurationError,
     isConfigured,
+    getSupabaseClient: () => isAuthenticated() ? client : null,
     isInitialized: () => initialized,
   };
 })();
