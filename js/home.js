@@ -42,6 +42,12 @@ window.ACADEMIA.HOME = {
 
             </div>
 
+            <button
+              class="header-auth-control"
+              id="auth-logout"
+              type="button"
+              title="Cerrar sesión"
+            >Cerrar sesión</button>
 
           </div>
 
