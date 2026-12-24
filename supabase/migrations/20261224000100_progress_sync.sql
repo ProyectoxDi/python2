@@ -161,6 +161,8 @@ create policy "Students update own attempts" on public.challenge_attempts
   for update to authenticated using ((select auth.uid()) = student_id)
   with check ((select auth.uid()) = student_id);
 
--- El rol authenticated no recibe permiso DELETE: se preserva el historial.
+-- Eliminar permisos heredados y conceder solo las operaciones necesarias.
+revoke all on public.student_progress from anon, authenticated;
+revoke all on public.challenge_attempts from anon, authenticated;
 grant select, insert, update on public.student_progress to authenticated;
 grant select, insert, update on public.challenge_attempts to authenticated;
