@@ -51,8 +51,8 @@ window.ACADEMIA.CONFIG = {
   },
 
   supabase: {
-    url: "",
-    anonKey: ""
+    url: "https://iygchljprxgahjmnvdym.supabase.co",
+    anonKey: "sb_publishable_gpIL4Be5UWQfeIOuFFHvSg_x2XGGHkJ"
   }
 
 };
