@@ -460,49 +460,11 @@ window.ACADEMIA.EDITOR = {
           </div>
 
 
-          <section class="editor-toolbar">
 
-            <div class="editor-toolbar-actions">
-
-              <button
-                class="editor-tool-button"
-                id="editor-undo"
-                type="button"
-              >
-                ↶ Deshacer
-              </button>
-
-              <button
-                class="editor-tool-button"
-                id="editor-redo"
-                type="button"
-              >
-                ↷ Rehacer
-              </button>
-
-              <button
-                class="editor-tool-button"
-                id="editor-center"
-                type="button"
-              >
-                ⊙ Centrar
-              </button>
-
-              <button
-                class="editor-tool-button"
-                id="editor-clear"
-                type="button"
-              >
-                🗑 Limpiar bloques
-              </button>
-
-            </div>
-
-          </section>
 
 
           <section class="editor-challenge-information" aria-label="Información del reto">
-            <details class="editor-challenge-card editor-challenge-accordion">
+            <details class="editor-challenge-card editor-challenge-accordion" open>
               <summary><span>📘</span><strong>Enunciado</strong></summary>
               <p class="editor-challenge-statement" id="editor-challenge-statement">Cargando enunciado...</p>
             </details>
@@ -519,7 +481,18 @@ window.ACADEMIA.EDITOR = {
 
           <section class="editor-workspace-layout">
 
-            <section class="editor-panel editor-blockly-panel">
+            <div class="editor-blockly-column">
+
+              <section class="editor-toolbar" aria-label="Herramientas de bloques">
+                <div class="editor-toolbar-actions">
+                  <button class="editor-tool-button" id="editor-undo" type="button">↶ Deshacer</button>
+                  <button class="editor-tool-button" id="editor-redo" type="button">↷ Rehacer</button>
+                  <button class="editor-tool-button" id="editor-center" type="button">⊙ Centrar</button>
+                  <button class="editor-tool-button" id="editor-clear" type="button">🗑 Limpiar bloques</button>
+                </div>
+              </section>
+
+              <section class="editor-panel editor-blockly-panel">
 
               <div class="editor-panel-header">
 
@@ -560,7 +533,9 @@ window.ACADEMIA.EDITOR = {
 
               </div>
 
-            </section>
+              </section>
+
+            </div>
 
 
             <section class="editor-panel editor-python-panel">
