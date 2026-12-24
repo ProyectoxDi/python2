@@ -35,6 +35,7 @@ create policy "Users read own profile" on public.profiles
 
 -- No se concede INSERT, UPDATE ni DELETE a authenticated.
 -- Las altas y cambios de rol se realizan mediante funciones administrativas.
+revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
 
 -- No crear un administrador automáticamente. El primer administrador
