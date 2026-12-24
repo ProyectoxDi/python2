@@ -163,63 +163,35 @@ window.ACADEMIA.ACADEMY = {
             topic.category === selectedCategory
           );
 
-      const cards = filteredTopics.map(topic => `
-
-        <article class="topic-card">
-
-          <div class="topic-card-top">
-
-            <span class="topic-icon">
-              ${this.escapeHTML(topic.icon)}
-            </span>
-
-            <span class="topic-number">
-              TEMA ${this.escapeHTML(
-                String(topic.id).padStart(2, "0")
-              )}
-            </span>
-
-          </div>
-
-          <div class="topic-card-content">
-
-            <span class="topic-category">
-              ${this.escapeHTML(topic.category)}
-            </span>
-
-            <h3>
-              ${this.escapeHTML(topic.name)}
-            </h3>
-
-            <p class="topic-subtitle">
-              ${this.escapeHTML(topic.subtitle)}
-            </p>
-
-            <p class="topic-description">
-              ${this.escapeHTML(topic.description)}
-            </p>
-
-          </div>
-
-          <div class="topic-card-footer">
-
-            <span>
-              10 retos
-            </span>
-
-            <button
-              class="topic-open-button"
-              data-topic="${this.escapeHTML(topic.id)}"
-            >
-              Explorar
-              <span>→</span>
-            </button>
-
-          </div>
-
-        </article>
-
-      `).join("");
+      const cards = filteredTopics.map(topic => {
+        const manager = window.ACADEMIA.CHALLENGE_MANAGER;
+        const challenges = manager ? manager.getChallengesByTopic(topic.id) : [];
+        const progress = window.ACADEMIA.PROGRESS;
+        const summary = progress
+          ? progress.getTopicSummary(topic.id, challenges)
+          : { total: challenges.length, solved: 0, percentage: 0 };
+        return `
+          <article class="topic-card topic-card-compact" data-topic="${this.escapeHTML(topic.id)}"
+            role="button" tabindex="0" aria-label="Abrir tema ${this.escapeHTML(topic.name)}">
+            <div class="topic-card-top">
+              <span class="topic-icon">${this.escapeHTML(topic.icon)}</span>
+              <span class="topic-number">TEMA ${this.escapeHTML(String(topic.id).padStart(2, "0"))}</span>
+            </div>
+            <div class="topic-card-content">
+              <h3>${this.escapeHTML(topic.name)}</h3>
+              <div class="topic-progress-label">
+                <span>${summary.solved} de ${summary.total} retos</span>
+                <strong>${summary.percentage}%</strong>
+              </div>
+              <div class="topic-progress-track" role="progressbar"
+                aria-valuenow="${summary.percentage}" aria-valuemin="0" aria-valuemax="100"
+                aria-label="Progreso de ${this.escapeHTML(topic.name)}">
+                <span style="width: ${summary.percentage}%"></span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
 
       const grid = document.getElementById("topics-grid");
       const counter = document.getElementById("topics-counter");
@@ -235,12 +207,16 @@ window.ACADEMIA.ACADEMY = {
 
       document.querySelectorAll("[data-topic]").forEach(button => {
 
-        button.addEventListener("click", function () {
-
-          const topicId = Number(this.dataset.topic);
-
-          window.ACADEMIA.APP.openTopic(topicId);
-
+        const openTopic = function () {
+          const topicId = Number(button.dataset.topic);
+          window.ACADEMIA.APP.goTopics();
+        };
+        button.addEventListener("click", openTopic);
+        button.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openTopic();
+          }
         });
 
       });
@@ -273,30 +249,10 @@ window.ACADEMIA.ACADEMY = {
             </h1>
 
             <p>
-              Aprende programación paso a paso.
-              Selecciona un tema para comenzar tus desafíos.
+              Selecciona un tema y continúa con tu siguiente reto pendiente.
             </p>
 
           </div>
-
-          <section class="catalog-summary">
-
-            <div class="catalog-stat">
-              <strong>30</strong>
-              <span>Temas</span>
-            </div>
-
-            <div class="catalog-stat">
-              <strong>5</strong>
-              <span>Niveles por tema</span>
-            </div>
-
-            <div class="catalog-stat">
-              <strong>300</strong>
-              <span>Retos de aprendizaje</span>
-            </div>
-
-          </section>
 
           <section class="catalog-section">
 
@@ -549,7 +505,7 @@ window.ACADEMIA.ACADEMY = {
 
           const levelId = Number(this.dataset.level);
 
-          window.ACADEMIA.APP.openLevel(topicId, levelId);
+          window.ACADEMIA.APP.goTopics();
 
         });
 
@@ -1017,7 +973,7 @@ window.ACADEMIA.ACADEMY = {
                 class="btn btn-secondary"
                 id="return-challenges"
               >
-                Volver a los retos
+                Volver a los temas
               </button>
 
               <button
