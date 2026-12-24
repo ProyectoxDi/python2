@@ -120,3 +120,28 @@
     padding: 26px 22px;
   }
 }
+
+
+.header-auth-control {
+  margin-left: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  transition: var(--transition-fast);
+}
+
+.header-auth-control:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+@media (max-width: 560px) {
+  .header-auth-control {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+}
