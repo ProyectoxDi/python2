@@ -796,6 +796,23 @@ window.ACADEMIA.ACADEMY = {
       return;
     }
 
+    const topicChallenges = manager.getChallengesByTopic(topicId)
+      .sort((left, right) => Number(left.number) - Number(right.number));
+    const progressStepsHTML = topicChallenges.map((item, index) => {
+      const state = window.ACADEMIA.PROGRESS
+        ? window.ACADEMIA.PROGRESS.getVisualState(topicId, item.id)
+        : { color: "gray", attempts: 0 };
+      const isCurrent = Number(item.id) === Number(challengeId);
+      const statusLabel = state.color === "green" ? "Resuelto"
+        : state.color === "yellow" ? "Resuelto con varios intentos"
+        : state.color === "red" ? "Pendiente" : "Sin intentar";
+      return `<span class="challenge-progress-step ${state.color} ${isCurrent ? "current" : ""}"
+        title="Reto ${index + 1}: ${statusLabel} · ${state.attempts} intentos"
+        aria-label="Reto ${index + 1}: ${statusLabel}">
+        ${state.color === "green" ? "✓" : String(index + 1)}
+      </span>`;
+    }).join("");
+
     const safeTitle = this.escapeHTML(challenge.title);
     const safeObjective = this.escapeHTML(challenge.objective);
     const safeStatement = this.escapeHTML(challenge.statement);
@@ -826,6 +843,14 @@ window.ACADEMIA.ACADEMY = {
         ${this.renderHeader()}
 
         <main class="main-content">
+
+          <section class="challenge-progress-panel" aria-label="Progreso de los retos del tema">
+            <div class="challenge-progress-heading">
+              <strong>Tu avance</strong>
+              <span>Reto ${this.escapeHTML(challenge.number)} de ${topicChallenges.length}</span>
+            </div>
+            <div class="challenge-progress-steps">${progressStepsHTML}</div>
+          </section>
 
           <div class="challenge-breadcrumb">
 
