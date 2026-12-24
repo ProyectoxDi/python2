@@ -817,33 +817,6 @@ window.ACADEMIA.ACADEMY = {
 
     const safeTitle = this.escapeHTML(challenge.title);
     const safeObjective = this.escapeHTML(challenge.objective);
-    const safeStatement = this.escapeHTML(challenge.statement);
-
-    const instructionsHTML = this.renderTextList(
-      challenge.instructions,
-      "ol"
-    );
-
-    const hintsHTML = Array.isArray(challenge.hints)
-      ? challenge.hints.map((hint, index) => `
-          <div class="challenge-hint-item">
-            <strong>Pista ${index + 1}</strong>
-            <p>${this.escapeHTML(hint)}</p>
-          </div>
-        `).join("")
-      : "";
-
-
-
-    const hasInstructions =
-      Array.isArray(challenge.instructions) &&
-      challenge.instructions.length > 0;
-
-    const hasHints =
-      Array.isArray(challenge.hints) &&
-      challenge.hints.length > 0;
-
-
     app.innerHTML = `
 
       <div class="app-container">
@@ -929,46 +902,6 @@ window.ACADEMIA.ACADEMY = {
 
             </div>
 
-
-            <div class="challenge-statement">
-
-              <h2>
-                Enunciado
-              </h2>
-
-              <p>
-                ${safeStatement}
-              </p>
-
-            </div>
-
-
-            <div class="challenge-instructions">
-
-              <h2>
-                Instrucciones
-              </h2>
-
-              ${hasInstructions
-                ? instructionsHTML
-                : "<p>Este reto todavía no tiene instrucciones registradas.</p>"
-              }
-
-            </div>
-
-
-            <details class="challenge-hints">
-              <summary class="hints-heading">
-                <span>💡</span>
-                <h2>Pistas</h2>
-              </summary>
-              <div class="challenge-hints-content">
-                ${hasHints
-                  ? hintsHTML
-                  : "<p>Este reto todavía no tiene pistas registradas.</p>"
-                }
-              </div>
-            </details>
 
                         <div class="challenge-development-notice">
 
