@@ -234,8 +234,7 @@ window.ACADEMIA.ACADEMY = {
             type="button"
             aria-label="Volver al inicio"
             data-tooltip="Volver al inicio"
-            title="Volver al inicio"
-          >
+                      >
             <span aria-hidden="true">←</span>
           </button>
         `)}
