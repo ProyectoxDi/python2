@@ -642,7 +642,9 @@ window.ACADEMIA.PROGRESS = (function () {
     Object.keys(source.challenges).forEach(function (key) {
       const sourceRecord = source.challenges[key];
       if (!sourceRecord || typeof sourceRecord !== "object" ||
-          !Array.isArray(sourceRecord.attempts)) {
+          !Array.isArray(sourceRecord.attempts) ||
+          !Number.isInteger(Number(sourceRecord.topicId)) || Number(sourceRecord.topicId) < 1 ||
+          !Number.isInteger(Number(sourceRecord.challengeId)) || Number(sourceRecord.challengeId) < 1) {
         throw new Error("Un reto del progreso local está dañado; no se modificará.");
       }
 
