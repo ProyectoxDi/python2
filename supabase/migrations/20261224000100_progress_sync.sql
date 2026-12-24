@@ -73,7 +73,7 @@ create or replace function public.keep_student_progress_monotonic()
 returns trigger
 language plpgsql
 set search_path = pg_catalog
-as $
+as $$
 begin
   new.passed := old.passed or new.passed;
   new.attempts_count := greatest(old.attempts_count, new.attempts_count);
@@ -98,7 +98,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists student_progress_monotonic_guard on public.student_progress;
 create trigger student_progress_monotonic_guard
@@ -110,7 +110,7 @@ create or replace function public.keep_attempt_result_monotonic()
 returns trigger
 language plpgsql
 set search_path = pg_catalog
-as $
+as $$
 begin
   new.student_id := old.student_id;
   new.local_attempt_id := old.local_attempt_id;
@@ -129,7 +129,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists challenge_attempts_monotonic_guard on public.challenge_attempts;
 create trigger challenge_attempts_monotonic_guard
