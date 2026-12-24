@@ -2346,7 +2346,20 @@ window.ACADEMIA.EDITOR = {
         this.currentProgressAttemptId = null;
       }
 
-      if (evaluation.passed === true) this.showNextChallengeAction();
+      if (evaluation.passed === true) {
+        this.showNextChallengeAction(false);
+      } else if (window.ACADEMIA.PROGRESS) {
+        const record = window.ACADEMIA.PROGRESS.getRecord(
+          this.currentTopicId, this.currentChallengeId
+        );
+        if (!record.passed && record.attempts.length >= 3) {
+          this.appendConsoleMessage(
+            "Has realizado tres intentos. Puedes continuar con el siguiente reto y volver a este más adelante. Este reto seguirá pendiente.",
+            "warning"
+          );
+          this.showNextChallengeAction(true);
+        }
+      }
       return evaluation;
     } catch (error) {
       console.error("ERROR AL EVALUAR EL RETO:", error);
@@ -2363,7 +2376,7 @@ window.ACADEMIA.EDITOR = {
     }
   },
 
-  showNextChallengeAction: function () {
+  showNextChallengeAction: function (recommendContinue) {
     const output = document.getElementById("editor-console-output");
     if (!output || output.querySelector("[data-next-challenge]")) return;
 
@@ -2378,7 +2391,9 @@ window.ACADEMIA.EDITOR = {
     button.type = "button";
     button.className = "btn btn-primary evaluation-next-button";
     button.dataset.nextChallenge = "true";
-    button.textContent = next ? "Siguiente reto →" : "Volver a los temas";
+    button.textContent = next
+      ? (recommendContinue ? "Continuar al siguiente reto →" : "Siguiente reto →")
+      : "Volver a los temas";
     button.addEventListener("click", function () {
       if (next) {
         window.ACADEMIA.APP.openChallenge(Number(next.topicId), Number(next.levelId), Number(next.id));
