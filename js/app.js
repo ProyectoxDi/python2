@@ -187,6 +187,10 @@ window.ACADEMIA.APP = {
 
     window.ACADEMIA.HOME.render();
 
+    if (window.ACADEMIA.SYNC) {
+      window.ACADEMIA.SYNC.schedule();
+    }
+
     this.scrollToTop();
 
   },
