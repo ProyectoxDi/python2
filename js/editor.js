@@ -436,34 +436,18 @@ window.ACADEMIA.EDITOR = {
 
           <div class="editor-heading">
             <button class="back-link" id="editor-back-challenge" type="button">← Volver a temas</button>
-            <h1>Construye tu programa</h1>
+            <div class="editor-heading-content">
+              <span class="editor-heading-meta">
+                TEMA ${this.escapeHTML(String(topic.id).padStart(2, "0"))}
+                · NIVEL ${this.escapeHTML(level.id)}
+              </span>
+              <h1>${this.escapeHTML(this.getCurrentChallenge()?.title || "Reto " + challengeId)}</h1>
+              <p>${this.escapeHTML(topic.name)}</p>
+            </div>
           </div>
 
 
           <section class="editor-toolbar">
-
-            <div class="editor-toolbar-info">
-
-              <div class="editor-toolbar-icon">
-                🧩
-              </div>
-
-              <div>
-
-                <strong>
-                  ${this.escapeHTML(topic.name)}
-                </strong>
-
-                <span>
-                  Nivel ${this.escapeHTML(level.id)}
-                  · ${this.escapeHTML(level.name)}
-                  · Reto ${this.escapeHTML(challengeId)}
-                </span>
-
-              </div>
-
-            </div>
-
 
             <div class="editor-toolbar-actions">
 
