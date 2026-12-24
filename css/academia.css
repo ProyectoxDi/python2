@@ -2220,3 +2220,27 @@ button.challenge-progress-step:focus-visible {
     color: var(--color-text-primary);
   }
 }
+
+
+/* Pistas progresivas: una abierta a la vez. */
+.challenge-hint {
+  margin-top: 9px;
+  border: 1px solid var(--color-border, #E5E7EB);
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+
+.challenge-hint summary {
+  padding: 12px 14px;
+  color: var(--color-text-primary);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.challenge-hint p {
+  padding: 0 14px 13px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
