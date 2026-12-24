@@ -209,7 +209,7 @@ window.ACADEMIA.ACADEMY = {
 
         const openTopic = function () {
           const topicId = Number(button.dataset.topic);
-          window.ACADEMIA.APP.openTopic(topicId);
+          window.ACADEMIA.APP.goTopics();
         };
         button.addEventListener("click", openTopic);
         button.addEventListener("keydown", function (event) {
@@ -1042,8 +1042,19 @@ window.ACADEMIA.ACADEMY = {
     document.getElementById("return-challenges")
       .addEventListener("click", function () {
 
-        window.ACADEMIA.APP.openLevel(topicId, levelId);
+        window.ACADEMIA.APP.goTopics();
 
+      });
+
+    document.querySelectorAll("[data-progress-challenge]")
+      .forEach(button => {
+        button.addEventListener("click", function () {
+          window.ACADEMIA.APP.openChallenge(
+            topicId,
+            Number(this.dataset.progressLevel),
+            Number(this.dataset.progressChallenge)
+          );
+        });
       });
 
   },
