@@ -299,18 +299,6 @@ window.ACADEMIA.EDITOR = {
         ? challenge.instructions
         : [];
 
-    if (!instructions.length) {
-
-      instructionsElement.innerHTML = `
-        <li>
-          Este reto todavía no tiene instrucciones registradas.
-        </li>
-      `;
-
-      return;
-
-    }
-
     instructionsElement.innerHTML = instructions.length
       ? instructions.map(instruction => `<li>${this.escapeHTML(instruction)}</li>`).join("")
       : "<li>Este reto todavía no tiene instrucciones registradas.</li>";
