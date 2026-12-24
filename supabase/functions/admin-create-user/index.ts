@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
 
   const { error: profileError } = await admin.from("profiles").insert({
     id: created.user.id,
-    username,
+    username: username.toLowerCase(),
     display_name: displayName,
     role: "student",
     status: "active",
