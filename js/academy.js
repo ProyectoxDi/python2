@@ -227,18 +227,22 @@ window.ACADEMIA.ACADEMY = {
 
       <div class="app-container">
 
-        ${this.renderHeader()}
+        ${this.renderHeader(`
+          <button
+            class="header-back-button"
+            id="back-home"
+            type="button"
+            aria-label="Volver al inicio"
+            data-tooltip="Volver al inicio"
+            title="Volver al inicio"
+          >
+            <span aria-hidden="true">←</span>
+          </button>
+        `)}
 
         <main class="main-content catalog-main-content">
 
           <div class="page-heading">
-
-            <button
-              class="back-link"
-              id="back-home"
-            >
-              ← Volver al inicio
-            </button>
 
             <span class="section-label">
               RUTA DE APRENDIZAJE
