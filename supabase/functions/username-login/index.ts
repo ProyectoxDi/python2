@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   const { data: profile } = await admin
     .from("profiles")
     .select("id, status")
-    .ilike("username", username)
+    .eq("username", username.toLowerCase())
     .maybeSingle();
 
   if (!profile || profile.status !== "active") {
