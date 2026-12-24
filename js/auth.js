@@ -76,6 +76,23 @@ window.ACADEMIA.AUTH = (function () {
       },
     });
 
+    client.auth.onAuthStateChange(async (event, nextSession) => {
+      if (event === "SIGNED_OUT" || !nextSession) {
+        clearIdentity();
+        if (window.ACADEMIA.APP) renderLogin();
+        return;
+      }
+
+      try {
+        await loadProfile(nextSession.user.id);
+      } catch (error) {
+        console.error("La sesión no tiene un perfil activo:", error);
+        await client.auth.signOut();
+        clearIdentity();
+        renderLogin("La cuenta no está habilitada. Contacta al administrador.");
+      }
+    });
+
     const { data, error } = await client.auth.getSession();
     if (error) {
       clearIdentity();
@@ -93,23 +110,6 @@ window.ACADEMIA.AUTH = (function () {
         console.error("No se pudo validar el perfil autenticado:", profileError);
       }
     }
-
-    client.auth.onAuthStateChange(async (event, nextSession) => {
-      if (event === "SIGNED_OUT" || !nextSession) {
-        clearIdentity();
-        if (window.ACADEMIA.APP) renderLogin();
-        return;
-      }
-
-      try {
-        await loadProfile(nextSession.user.id);
-      } catch (error) {
-        console.error("La sesión no tiene un perfil activo:", error);
-        await client.auth.signOut();
-        clearIdentity();
-        renderLogin("La cuenta no está habilitada. Contacta al administrador.");
-      }
-    });
 
     return false;
   }
