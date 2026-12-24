@@ -12,7 +12,15 @@ document.addEventListener(
       window.ACADEMIA.APP
     ) {
 
-      window.ACADEMIA.APP.initialize();
+      window.ACADEMIA.AUTH.initialize()
+        .catch(function (error) {
+          console.error("No se pudo inicializar la autenticación:", error);
+          window.ACADEMIA.AUTH.renderLogin("No se pudo conectar con el servicio. Inténtalo más tarde.");
+          return false;
+        })
+        .then(function () {
+          window.ACADEMIA.APP.initialize();
+        });
 
     } else {
 
