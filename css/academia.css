@@ -677,7 +677,7 @@
 
   display: grid;
 
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 
   gap: 18px;
 
@@ -2243,4 +2243,73 @@ button.challenge-progress-step:focus-visible {
   color: var(--color-text-secondary);
   font-size: 13px;
   line-height: 1.6;
+}
+
+
+/* Catálogo a ancho completo y cuatro columnas en escritorio. */
+.main-content.catalog-main-content {
+  width: 100%; max-width: none;
+  padding-left: clamp(18px, 3vw, 48px);
+  padding-right: clamp(18px, 3vw, 48px);
+}
+.catalog-main-content .catalog-section { width: 100%; }
+@media (min-width: 851px) {
+  .catalog-main-content .topics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Indicador compacto integrado en la cabecera de la pantalla de reto. */
+.main-header .header-content { justify-content: flex-start; }
+.challenge-progress-panel {
+  display: flex; align-items: center; gap: 16px; flex: 1 1 auto; min-width: 0;
+  margin: 0 0 0 auto; padding: 7px 10px; border: 0; background: transparent;
+}
+.challenge-progress-heading {
+  flex: 0 0 auto; gap: 5px; margin: 0; color: #fff; font-size: 12px; white-space: nowrap;
+}
+.challenge-progress-heading strong { color: #fff; }
+.challenge-progress-heading span { color: #cbd5e1; font-size: 11px; }
+.challenge-progress-steps {
+  display: grid; grid-template-columns: repeat(10, minmax(22px, 28px));
+  justify-content: end; gap: 5px; min-width: 0; margin-left: auto;
+}
+button.challenge-progress-step {
+  width: 28px; height: 28px; min-height: 28px; font-size: 11px; border-width: 1px;
+}
+.challenge-progress-step.current { outline-width: 2px; outline-offset: 1px; }
+
+/* Acordeón único que agrupa todas las pistas. */
+.challenge-hints {
+  margin-top: 18px; border: 1px solid var(--color-border, #E5E7EB);
+  border-radius: 9px; background: #fff;
+}
+.challenge-hints > summary {
+  display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+  cursor: pointer; list-style: none;
+}
+.challenge-hints > summary::-webkit-details-marker { display: none; }
+.challenge-hints > summary::after {
+  content: "+"; margin-left: auto; color: var(--color-primary); font-size: 20px; font-weight: 700;
+}
+.challenge-hints[open] > summary::after { content: "−"; }
+.challenge-hints .hints-heading h2 { margin: 0; font-size: 15px; }
+.challenge-hints-content { padding: 0 16px 14px; }
+.challenge-hint-item { padding: 12px 0; border-top: 1px solid var(--color-border, #E5E7EB); }
+.challenge-hint-item strong {
+  display: block; margin-bottom: 5px; color: var(--color-text-primary); font-size: 13px;
+}
+.challenge-hint-item p, .challenge-hints-content > p {
+  margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6;
+}
+@media (max-width: 850px) {
+  .main-header .header-content { flex-wrap: wrap; gap: 8px 14px; }
+  .challenge-progress-panel { flex-basis: 100%; margin: 0 0 8px; padding: 4px 0; }
+  .challenge-progress-steps { grid-template-columns: repeat(10, minmax(20px, 26px)); gap: 4px; }
+  button.challenge-progress-step { width: 26px; height: 26px; min-height: 26px; font-size: 10px; }
+}
+@media (max-width: 600px) {
+  .challenge-progress-panel { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .challenge-progress-heading { flex-direction: row; align-items: center; font-size: 12px; }
+  .challenge-progress-heading span { font-size: 11px; font-weight: 600; color: #cbd5e1; }
+  .challenge-progress-steps { width: 100%; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+  button.challenge-progress-step { width: 100%; height: auto; min-height: 24px; aspect-ratio: 1; font-size: 10px; }
 }
