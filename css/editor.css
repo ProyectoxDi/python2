@@ -1119,3 +1119,16 @@ form.editor-console-input {
  .editor-toolbar { padding:9px; }
  .editor-toolbar-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
 }
+
+
+/* Identificación del reto en la cabecera del editor. */
+.editor-heading { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; justify-content:initial; gap:18px; margin-bottom:12px; }
+.editor-heading .back-link { align-self:start; }
+.editor-heading-content { min-width:0; }
+.editor-heading-meta { display:block; margin-bottom:5px; color:#2563eb; font-size:11px; font-weight:800; letter-spacing:1.1px; }
+.editor-heading-content h1 { margin:0 0 3px; color:#17243a; font-size:23px; line-height:1.25; }
+.editor-heading-content p { margin:0; color:#64748b; font-size:13px; line-height:1.45; }
+@media (max-width: 640px) {
+  .editor-heading { grid-template-columns:1fr; gap:8px; }
+  .editor-heading .back-link { justify-self:start; }
+}
