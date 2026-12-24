@@ -132,10 +132,12 @@ window.ACADEMIA.APP = {
 
     /* ACCESO: la aplicación solo se abre con una sesión válida. */
 
-    if (
-      window.ACADEMIA.AUTH &&
-      window.ACADEMIA.AUTH.isAuthenticated()
-    ) {
+    if (!window.ACADEMIA.AUTH || !window.ACADEMIA.AUTH.isConfigured()) {
+      window.ACADEMIA.AUTH.renderConfigurationError();
+      return;
+    }
+
+    if (window.ACADEMIA.AUTH.isAuthenticated()) {
       this.goHome();
     } else {
       window.ACADEMIA.AUTH.renderLogin();
@@ -154,6 +156,11 @@ window.ACADEMIA.APP = {
      ======================================================== */
 
   goHome: function () {
+
+    if (!window.ACADEMIA.AUTH || !window.ACADEMIA.AUTH.isAuthenticated()) {
+      window.ACADEMIA.AUTH.renderLogin();
+      return;
+    }
 
     disposeEditorSessionIfNeeded();
 
