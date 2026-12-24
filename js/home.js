@@ -86,8 +86,6 @@ window.ACADEMIA.HOME = {
                   Comenzar aprendizaje
                 </button>
 
-                </button>
-
               </div>
 
             </div>
@@ -289,24 +287,6 @@ window.ACADEMIA.HOME = {
     });
 
 
-    aboutButton.addEventListener("click", function () {
-
-      const section =
-        document.getElementById("features-section");
-
-      if (section) {
-
-        section.scrollIntoView({
-
-          behavior: "smooth",
-
-          block: "start"
-
-        });
-
-      }
-
-    });
 
   }
 
