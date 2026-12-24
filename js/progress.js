@@ -117,7 +117,14 @@ window.ACADEMIA.PROGRESS = (function () {
         history: []
       };
     }
-    return store.students[studentId];
+
+    const student = store.students[studentId];
+    if (!student || typeof student !== "object" || Array.isArray(student) ||
+        !student.challenges || typeof student.challenges !== "object" ||
+        Array.isArray(student.challenges) || !Array.isArray(student.history)) {
+      throw new Error("El perfil de progreso está incompleto o tiene un formato no compatible. No se modificará.");
+    }
+    return student;
   }
 
   function challengeKey(topicId, challengeId) {
@@ -126,7 +133,7 @@ window.ACADEMIA.PROGRESS = (function () {
 
   function getChallengeRecord(student, topicId, challengeId) {
     const key = challengeKey(topicId, challengeId);
-    if (!student.challenges[key]) {
+    if (!Object.prototype.hasOwnProperty.call(student.challenges, key)) {
       student.challenges[key] = {
         topicId: Number(topicId),
         challengeId: Number(challengeId),
@@ -137,7 +144,13 @@ window.ACADEMIA.PROGRESS = (function () {
         lastAttemptAt: null
       };
     }
-    return student.challenges[key];
+
+    const record = student.challenges[key];
+    if (!record || typeof record !== "object" || Array.isArray(record) ||
+        !Array.isArray(record.attempts)) {
+      throw new Error("El registro del reto está incompleto o tiene un formato no compatible. No se modificará.");
+    }
+    return record;
   }
 
   function updateStudent(store, student) {
@@ -150,8 +163,13 @@ window.ACADEMIA.PROGRESS = (function () {
     if (!store) return createEmptyChallengeRecord(topicId, challengeId);
     const student = getStudent(store);
     const record = student.challenges[challengeKey(topicId, challengeId)];
-    return record ? JSON.parse(JSON.stringify(record)) :
-      createEmptyChallengeRecord(topicId, challengeId);
+    if (!record) return createEmptyChallengeRecord(topicId, challengeId);
+    if (!record || typeof record !== "object" || Array.isArray(record) ||
+        !Array.isArray(record.attempts)) {
+      console.error("El registro del reto no es válido; se conservarán los datos originales.");
+      return createEmptyChallengeRecord(topicId, challengeId);
+    }
+    return JSON.parse(JSON.stringify(record));
   }
 
   function createEmptyChallengeRecord(topicId, challengeId) {
@@ -197,6 +215,7 @@ window.ACADEMIA.PROGRESS = (function () {
       code: String(code || "")
     };
     record.attempts.push(attempt);
+    record.abandoned = false;
     record.lastAttemptAt = attempt.startedAt;
     student.history.push({
       attemptId: attempt.id,
@@ -241,7 +260,9 @@ window.ACADEMIA.PROGRESS = (function () {
       });
     });
 
-    if (!found || !studentFound) return false;
+    if (!found || !studentFound || found.completedAt) return false;
+    if (!Array.isArray(studentFound.history) ||
+        !recordFound || !Array.isArray(recordFound.attempts)) return false;
 
     const completedAt = new Date().toISOString();
     const data = result || {};
@@ -257,16 +278,24 @@ window.ACADEMIA.PROGRESS = (function () {
       recordFound.firstPassedAt = recordFound.firstPassedAt || completedAt;
     }
 
-    const history = Array.isArray(studentFound.history)
-      ? studentFound.history.find(item => item.attemptId === attemptId)
-      : null;
-    if (history) {
-      history.completedAt = completedAt;
-      history.executionStatus = found.executionStatus;
-      history.evaluationStatus = found.evaluationStatus;
-      history.passed = found.passed;
-      history.error = found.error;
+    let history = studentFound.history.find(item => item && item.attemptId === attemptId);
+    if (!history) {
+      history = {
+        attemptId: found.id,
+        topicId: found.topicId,
+        levelId: found.levelId,
+        challengeId: found.challengeId,
+        attemptNumber: found.attemptNumber,
+        startedAt: found.startedAt
+      };
+      studentFound.history.push(history);
     }
+
+    history.completedAt = completedAt;
+    history.executionStatus = found.executionStatus;
+    history.evaluationStatus = found.evaluationStatus;
+    history.passed = found.passed;
+    history.error = found.error;
 
     return updateStudent(store, studentFound);
   }
