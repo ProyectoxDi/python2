@@ -468,11 +468,11 @@ window.ACADEMIA.EDITOR = {
               <summary><span>📘</span><strong>Enunciado</strong></summary>
               <p class="editor-challenge-statement" id="editor-challenge-statement">Cargando enunciado...</p>
             </details>
-            <details class="editor-challenge-card editor-challenge-accordion">
+            <details class="editor-challenge-card editor-challenge-accordion" open>
               <summary><span>📋</span><strong>Instrucciones</strong></summary>
               <ol class="editor-challenge-instructions" id="editor-challenge-instructions"><li>Cargando instrucciones...</li></ol>
             </details>
-            <details class="editor-challenge-card editor-challenge-accordion">
+            <details class="editor-challenge-card editor-challenge-accordion" open>
               <summary><span>💡</span><strong>Pistas</strong></summary>
               <div class="editor-challenge-hints" id="editor-challenge-hints">Cargando pistas...</div>
             </details>
