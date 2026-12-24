@@ -1138,3 +1138,9 @@ form.editor-console-input {
 .editor-heading-topic { display:flex; align-items:center; gap:9px; margin-bottom:4px; }
 .editor-heading-icon { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:#eff6ff; font-size:18px; }
 .editor-heading-meta { margin:0; }
+
+
+/* El título del reto ocupa el espacio liberado por el botón de retorno. */
+.editor-heading {
+  display: block;
+}
