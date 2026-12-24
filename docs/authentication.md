@@ -34,7 +34,7 @@ No acepta un rol enviado por el cliente.
 2. Aplicar primero `20261224000100_progress_sync.sql` y luego `20261224000200_user_profiles.sql`.
 3. Configurar en el frontend `ACADEMIA.CONFIG.supabase.url` y `anonKey`. La clave anon/public es la única clave que puede estar en el navegador.
 4. Configurar los secretos de Edge Functions: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` y `APP_ORIGIN`.
-5. Desplegar `username-login` y `admin-create-user`.
+5. Conservar `supabase/config.toml`: `username-login` debe aceptar llamadas sin sesión previa (`verify_jwt = false`) y `admin-create-user` debe exigir JWT (`verify_jwt = true`). Desplegar ambas funciones respetando esta configuración.
 6. Crear el primer administrador mediante un procedimiento manual desde Supabase: crear usuario Auth con su alias interno en minúsculas e insertar su perfil con username en minúsculas y rol `admin`. Nunca exponer la service role key en el navegador ni en el repositorio.
 7. Configurar límites de intentos/rate limiting para login en la capa perimetral antes de producción.
 8. Verificar dominio exacto permitido, HTTPS, expiración/renovación de sesión y recuperación de cuentas mediante un proceso administrativo.
