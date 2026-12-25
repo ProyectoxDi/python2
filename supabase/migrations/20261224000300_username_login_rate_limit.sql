@@ -15,6 +15,9 @@ create table if not exists private.username_login_rate_limits (
   primary key (bucket_type, bucket_hash)
 );
 
+create index if not exists username_login_rate_limits_updated_idx
+  on private.username_login_rate_limits (updated_at);
+
 revoke all on private.username_login_rate_limits from public, anon, authenticated;
 grant select, insert, update, delete on private.username_login_rate_limits to service_role;
 
@@ -30,7 +33,6 @@ set search_path = pg_catalog, private
 as $$
 declare
   v_now timestamptz := clock_timestamp();
-  v_attempt_count integer;
   v_blocked_until timestamptz;
 begin
   if p_bucket_type not in ('ip', 'username_ip')
@@ -69,8 +71,8 @@ begin
       else null
     end,
     updated_at = v_now
-  returning attempt_count, blocked_until
-  into v_attempt_count, v_blocked_until;
+  returning blocked_until
+  into v_blocked_until;
 
   if v_blocked_until is null then
     return 0;
@@ -102,9 +104,21 @@ begin
   end if;
 
   -- Generous per-IP ceiling avoids disrupting groups sharing a school network.
-  v_ip_retry := private.consume_login_bucket('ip', p_ip_hash, 120);
+  v_ip_retry := private.consume_login_bucket('ip', p_ip_hash, 300);
   -- A single username/IP pair receives up to 10 attempts per 15-minute window.
   v_username_ip_retry := private.consume_login_bucket('username_ip', p_username_ip_hash, 10);
+
+  -- Opportunistic bounded cleanup keeps old opaque buckets from accumulating.
+  if random() < 0.01 then
+    delete from private.username_login_rate_limits
+    where ctid in (
+      select ctid
+      from private.username_login_rate_limits
+      where updated_at < clock_timestamp() - interval '2 hours'
+      order by updated_at
+      limit 500
+    );
+  end if;
 
   return query
     select
