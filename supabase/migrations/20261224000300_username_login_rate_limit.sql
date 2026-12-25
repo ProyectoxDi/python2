@@ -104,7 +104,7 @@ begin
   end if;
 
   -- Generous per-IP ceiling avoids disrupting groups sharing a school network.
-  v_ip_retry := private.consume_login_bucket('ip', p_ip_hash, 300);
+  v_ip_retry := private.consume_login_bucket('ip', p_ip_hash, 600);
   -- A single username/IP pair receives up to 10 attempts per 15-minute window.
   v_username_ip_retry := private.consume_login_bucket('username_ip', p_username_ip_hash, 10);
 
