@@ -37,6 +37,37 @@ function response(body: Record<string, unknown>, status: number, origin: string)
   });
 }
 
+function rateLimitedResponse(retryAfterSeconds: number, origin: string) {
+  return new Response(JSON.stringify({
+    error: "Demasiados intentos. Intenta de nuevo más tarde.",
+  }), {
+    status: 429,
+    headers: {
+      ...corsHeaders(origin),
+      "Content-Type": "application/json",
+      "Retry-After": String(retryAfterSeconds),
+    },
+  });
+}
+
+async function createUsernameRateLimitHash(username: string, secretKey: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secretKey),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(username.toLowerCase()),
+  );
+  return Array.from(new Uint8Array(signature))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 Deno.serve(async (req) => {
   const allowedOrigin = Deno.env.get("APP_ORIGIN");
   const origin = req.headers.get("origin");
@@ -83,6 +114,26 @@ Deno.serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
+
+    const usernameHash = await createUsernameRateLimitHash(username, serviceRoleKey);
+    const { data: rateLimitData, error: rateLimitError } = await admin.rpc(
+      "consume_username_login_attempt",
+      { p_username_hash: usernameHash },
+    );
+    const rateLimit = Array.isArray(rateLimitData) ? rateLimitData[0] : rateLimitData;
+
+    if (rateLimitError || !rateLimit || typeof rateLimit.allowed !== "boolean") {
+      console.error("No se pudo consultar el límite de intentos de inicio de sesión.");
+      return response({ error: "Servicio de autenticación temporalmente no disponible." }, 503, origin);
+    }
+
+    if (!rateLimit.allowed) {
+      const retryAfter = Number.isInteger(rateLimit.retry_after_seconds)
+        ? Math.max(1, rateLimit.retry_after_seconds)
+        : 900;
+      return rateLimitedResponse(retryAfter, origin);
+    }
+
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select("id, status")
@@ -104,6 +155,14 @@ Deno.serve(async (req) => {
 
     if (error || !data.session || data.user.id !== profile.id) {
       return response({ error: "Usuario o contraseña incorrectos." }, 401, origin);
+    }
+
+    const { error: resetRateLimitError } = await admin.rpc(
+      "reset_username_login_attempts",
+      { p_username_hash: usernameHash },
+    );
+    if (resetRateLimitError) {
+      console.error("No se pudo reiniciar el contador de intentos tras un acceso correcto.");
     }
 
     return response({
