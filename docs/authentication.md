@@ -23,7 +23,7 @@ Este alias no es una dirección de correo real ni se utiliza para comunicaciones
 La Edge Function `username-login` utiliza un contador atómico en PostgreSQL:
 
 - Se permiten hasta 10 solicitudes por combinación de username y dirección IP dentro de una ventana de 15 minutos.
-- Se aplica además un límite general de 120 solicitudes por IP dentro de la misma ventana, con un margen amplio para redes escolares compartidas.
+- Se aplica además un límite general de 300 solicitudes por IP dentro de la misma ventana, con un margen amplio para redes escolares compartidas.
 - Al superar cualquiera de los límites, esa combinación o IP queda temporalmente bloqueada durante 15 minutos.
 - La respuesta de bloqueo utiliza HTTP 429 y el encabezado `Retry-After`.
 - Un inicio de sesión correcto reinicia el contador de la combinación username/IP; el contador general de IP expira por ventana.
@@ -55,7 +55,7 @@ No acepta un rol enviado por el cliente.
 4. Configurar el secreto personalizado de Edge Functions `APP_ORIGIN` con el origen público exacto (por ejemplo, `https://academia.example.com`), sin ruta ni barra final. Supabase inyecta las variables de proyecto `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEYS` y `SUPABASE_SECRET_KEYS` cuando están disponibles; el código conserva compatibilidad con las variables legacy.
 5. Conservar `supabase/config.toml`: `username-login` debe aceptar llamadas sin sesión previa (`verify_jwt = false`) y `admin-create-user` debe exigir JWT (`verify_jwt = true`). Desplegar ambas funciones después de aplicar sus migraciones requeridas.
 6. Crear el primer administrador mediante un procedimiento manual y seguro desde Supabase: crear usuario Auth con su alias interno en minúsculas e insertar su perfil con username en minúsculas y rol `admin`. Nunca exponer la secret/service_role key en el navegador ni en el repositorio.
-7. Antes de producción, configurar también protección por IP y CAPTCHA/controles antiabuso adecuados para el entorno de publicación.
+7. Antes de producción, revisar los límites nativos de Supabase Auth y configurar CAPTCHA/controles antiabuso adecuados para el entorno de publicación.
 8. Verificar dominio exacto permitido, HTTPS, expiración/renovación de sesión y recuperación de cuentas mediante un proceso administrativo.
 
 ## Estado y limitaciones
@@ -66,4 +66,4 @@ Las Edge Functions `username-login` y `admin-create-user` ya fueron desplegadas 
 
 La primera versión no implementa todavía panel visual de administración, recuperación autónoma de contraseña, invitaciones docentes ni asignación de aulas. El endpoint de alta está limitado a cuentas de estudiante.
 
-La protección de intentos por username no elimina todos los riesgos de abuso: antes de producción debe complementarse con controles por IP y, según el riesgo, CAPTCHA.
+La protección por IP y username/IP reduce intentos automatizados, pero no elimina todos los riesgos de abuso: antes de producción debe complementarse con los límites nativos de Supabase Auth y, según el riesgo, CAPTCHA.
