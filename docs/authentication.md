@@ -22,14 +22,16 @@ Este alias no es una dirección de correo real ni se utiliza para comunicaciones
 
 La Edge Function `username-login` utiliza un contador atómico en PostgreSQL:
 
-- Se permiten hasta 10 solicitudes de inicio de sesión por username dentro de una ventana de 15 minutos.
-- Al superar ese límite, el username queda temporalmente bloqueado durante 15 minutos.
+- Se permiten hasta 10 solicitudes por combinación de username y dirección IP dentro de una ventana de 15 minutos.
+- Se aplica además un límite general de 120 solicitudes por IP dentro de la misma ventana, con un margen amplio para redes escolares compartidas.
+- Al superar cualquiera de los límites, esa combinación o IP queda temporalmente bloqueada durante 15 minutos.
 - La respuesta de bloqueo utiliza HTTP 429 y el encabezado `Retry-After`.
-- Un inicio de sesión correcto reinicia el contador.
-- El identificador se almacena como HMAC-SHA-256 usando una clave secreta del servidor; la tabla no conserva usernames en texto plano.
+- Un inicio de sesión correcto reinicia el contador de la combinación username/IP; el contador general de IP expira por ventana.
+- Las claves de ambos contadores se almacenan como HMAC-SHA-256 usando una clave secreta del servidor; la tabla no conserva usernames ni direcciones IP en texto plano.
+- La IP se obtiene del encabezado de infraestructura `cf-connecting-ip`, con `x-real-ip` como alternativa.
 - La tabla está en el esquema no expuesto `private`. Las funciones RPC públicas solo pueden ejecutarse con el rol interno `service_role`; los roles `anon` y `authenticated` no reciben acceso.
 
-La protección se aplica por username. No sustituye la limitación por dirección IP ni CAPTCHA; estas capas deben configurarse adicionalmente antes de una exposición pública amplia.
+Esta protección en la función complementa, pero no sustituye, los límites nativos de Supabase Auth ni CAPTCHA/controles antiabuso adicionales antes de una exposición pública amplia.
 
 ## Alta de estudiantes
 
