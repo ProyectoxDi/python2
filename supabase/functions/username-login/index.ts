@@ -50,7 +50,7 @@ function rateLimitedResponse(retryAfterSeconds: number, origin: string) {
   });
 }
 
-async function createUsernameRateLimitHash(username: string, secretKey: string): Promise<string> {
+async function createRateLimitHash(value: string, secretKey: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secretKey),
@@ -61,7 +61,7 @@ async function createUsernameRateLimitHash(username: string, secretKey: string):
   const signature = await crypto.subtle.sign(
     "HMAC",
     key,
-    new TextEncoder().encode(username.toLowerCase()),
+    new TextEncoder().encode(value),
   );
   return Array.from(new Uint8Array(signature))
     .map((byte) => byte.toString(16).padStart(2, "0"))
@@ -115,10 +115,22 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    const usernameHash = await createUsernameRateLimitHash(username, serviceRoleKey);
+    const clientIp = (
+      req.headers.get("cf-connecting-ip") ??
+      req.headers.get("x-real-ip") ??
+      "unknown"
+    ).trim().slice(0, 64);
+    const usernameIpHash = await createRateLimitHash(
+      username.toLowerCase() + "\n" + clientIp,
+      serviceRoleKey,
+    );
+    const ipHash = await createRateLimitHash("ip\n" + clientIp, serviceRoleKey);
     const { data: rateLimitData, error: rateLimitError } = await admin.rpc(
       "consume_username_login_attempt",
-      { p_username_hash: usernameHash },
+      {
+        p_username_ip_hash: usernameIpHash,
+        p_ip_hash: ipHash,
+      },
     );
     const rateLimit = Array.isArray(rateLimitData) ? rateLimitData[0] : rateLimitData;
 
@@ -159,7 +171,7 @@ Deno.serve(async (req) => {
 
     const { error: resetRateLimitError } = await admin.rpc(
       "reset_username_login_attempts",
-      { p_username_hash: usernameHash },
+      { p_username_ip_hash: usernameIpHash },
     );
     if (resetRateLimitError) {
       console.error("No se pudo reiniciar el contador de intentos tras un acceso correcto.");
